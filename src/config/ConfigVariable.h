@@ -9,8 +9,7 @@ class ConfigVariable {
         // Register this variable in the global registry
         GetConfigEntries().push_back({
             name, 
-            &value, 
-            ConfigVariable<T>::set
+            &value
         });
     };
 
@@ -21,8 +20,4 @@ class ConfigVariable {
     private:
     const char* name;
     T value;
-
-    static void set(void* ptr. float value) {
-        *static_cast<T*>(ptr) = static_cast<T>(value);
-    }
 };

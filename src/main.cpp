@@ -62,8 +62,8 @@ void loop() {
   
     SetTelemetryData();
     
-    servo1.setAngle(servo18Position.get());
-    servo2.setAngle(servo19Position.get());
+    servo1.setAngle(servo18Position);
+    servo2.setAngle(servo19Position);
 
     delay(100);
 }
