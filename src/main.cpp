@@ -10,11 +10,15 @@
 #include "network/Config.h"
 #include "config/Configurables.h"
 #include "hardware/ServoDriver.h"
+#include "config/ConfigVariable.h"
 
 void SetTelemetryData();
 
 ServoDriver servo1(18, 500, 2500); // Example servo on pin 18
 ServoDriver servo2(19, 500, 2500); // Example servo on pin 19
+
+ConfigVariable<float> servo18Position("servo18Position", 90.0f);
+ConfigVariable<float> servo19Position("servo19Position", 90.0f);
 
 void setup() {
     Serial.begin(115200);
@@ -58,8 +62,8 @@ void loop() {
   
     SetTelemetryData();
     
-    servo1.setAngle(configurables.servo18Position);
-    servo2.setAngle(configurables.servo19Position);
+    servo1.setAngle(servo18Position.get());
+    servo2.setAngle(servo19Position.get());
 
     delay(100);
 }
