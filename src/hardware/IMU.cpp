@@ -3,10 +3,13 @@
 
 #include "hardware/IMU.h"
 #include "network/Telemetry.h"
+#include "config/ConfigVariable.h"
 
 static MPU6050 imu;
 
-static float gyroBias[3] = {0.0f, 0.0f, 0.0f};
+float imuGyroBiasX = -4.4;
+float imuGyroBiasY = -3.8;
+float imuGyroBiasZ = 0;
 
 bool IMUInit();
 void IMUCalibrate();
@@ -19,7 +22,7 @@ struct IMUFilter {
     float yaw = 0.0f;
 
     unsigned long lastMs = 0;
-    float alpha = 0.98f; // Complementary filter coefficient
+    float alpha = 0.9; // Smoothing factor for complementary filter (0.0 - 1.0)
 };
 
 static IMUFilter imuFilter;
@@ -58,15 +61,15 @@ void IMUCalibrate() {
         delay(2); // Small delay to allow sensor to stabilize
     }
 
-    gyroBias[0] = gyroSum[0] / (float)samples / 131.0f; // Convert to °/s
-    gyroBias[1] = gyroSum[1] / (float)samples / 131.0f;
-    gyroBias[2] = gyroSum[2] / (float)samples / 131.0f;
+    imuGyroBiasX = gyroSum[0] / (float)samples / 131.0f; // Convert to °/s
+    imuGyroBiasY = gyroSum[1] / (float)samples / 131.0f;
+    imuGyroBiasZ = gyroSum[2] / (float)samples / 131.0f;
 
     SendLog("IMU Calibration complete.");
 
-    Serial.println("Gyro Bias X: " + (String) gyroBias[0]);
-    Serial.println("Gyro Bias Y: " + (String) gyroBias[1]);
-    Serial.println("Gyro Bias Z: " + (String) gyroBias[2]);
+    Serial.println("Gyro Bias X: " + (String) imuGyroBiasX);
+    Serial.println("Gyro Bias Y: " + (String) imuGyroBiasY);
+    Serial.println("Gyro Bias Z: " + (String) imuGyroBiasZ);
 }
 
 IMUData IMURead() {
@@ -81,9 +84,9 @@ IMUData IMURead() {
     data.ay = ay / 16384.0f;
     data.az = az / 16384.0f;
 
-    data.gx = (gx / 131.0f - gyroBias[0]) * DEG_TO_RAD; // Convert to rad/s
-    data.gy = (gy / 131.0f - gyroBias[1]) * DEG_TO_RAD;
-    data.gz = (gz / 131.0f - gyroBias[2]) * DEG_TO_RAD;
+    data.gx = (gx / 131.0f - imuGyroBiasX) * DEG_TO_RAD; // Convert to rad/s
+    data.gy = (gy / 131.0f - imuGyroBiasY) * DEG_TO_RAD;
+    data.gz = (gz / 131.0f - imuGyroBiasZ) * DEG_TO_RAD;
 
     data.timestamp = millis();
 
