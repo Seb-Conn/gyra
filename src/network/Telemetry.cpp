@@ -3,7 +3,7 @@
 
 #include "network/NetworkManager.h"
 #include "hardware/IMU.h"
-#include "Constants/NetworkConstants.h"
+#include "constants/NetworkConstants.h"
 
 JsonDocument BuildTelemetry();
 void AddTelemetry(String key, String val);
