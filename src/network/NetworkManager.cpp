@@ -1,7 +1,7 @@
 #include <WiFi.h>
 #include <WiFiUdp.h>
 
-#include "Constants/NetworkConstants.h"
+#include "constants/NetworkConstants.h"
 
 WiFiUDP udpConfig;
 WiFiUDP udpInput;
