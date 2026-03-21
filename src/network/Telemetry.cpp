@@ -30,7 +30,7 @@ class TelemetryEntry {
 
 static int millisLastTelemetrySent = 0;
 
-TelemetryEntry telemetryData[16]; //Max 16 telemetry entries
+TelemetryEntry telemetryData[32]; //Max 32 telemetry entries
 uint8_t telemetryCount = 0;    // number of entries currently in use
 
 char jsonBuffer[256];
@@ -56,12 +56,12 @@ void AddTelemetry(String key, String val) {
     }
 
     // 2. Add new key if there is space
-    if (telemetryCount < 16) {
+    if (telemetryCount < sizeof(telemetryData)) {
         telemetryData[telemetryCount].key = key;
         telemetryData[telemetryCount].val = val;
         telemetryCount++;       // increment the count
     } else {
-        SendWarning("Telementry logs exeeds 16. Unanble to send remaining logs.");
+        SendWarning("Telementry logs exeeds max amount. Unanble to send remaining logs.");
     }
 }
 
