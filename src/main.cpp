@@ -10,6 +10,7 @@
 #include "network/Config.h"
 #include "hardware/ServoDriver.h"
 #include "config/ConfigVariable.h"
+#include "Updatable.h"
 
 void SetTelemetryData();
 
@@ -18,6 +19,9 @@ ServoDriver servo2(19, 500, 2500); // Example servo on pin 19
 
 ConfigVariable<float> servo18Position("servo18Position", 90.0f);
 ConfigVariable<float> servo19Position("servo19Position", 90.0f);
+
+float dt = 0;
+float lastUpdateTime = 0;
 
 void setup() {
     Serial.begin(115200);
@@ -44,12 +48,14 @@ void setup() {
 
     Serial.println("Connected to app");
 
-    SendLog("Robot Conencted Succesfully");
+    SendLog("Robot Conencted Successfully");
 
     ConfigInit();
 
     servo1.build();
     servo2.build();
+
+    lastUpdateTime = millis();
 }
 
 void loop() {
@@ -65,6 +71,11 @@ void loop() {
     servo2.setAngle(servo19Position);
 
     delay(100);
+
+    dt = (millis() - lastUpdateTime);
+    lastUpdateTime = millis();
+
+    Updatable::updateAll(dt);
 }
 
 void SetTelemetryData() {

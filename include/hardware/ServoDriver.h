@@ -14,16 +14,13 @@ public:
             servo.writeMicroseconds(currentPulseUs);
         }
 
-        void setAngle(float angle) {
-            int pulseWidth = map(angle, 0, 180, minPulseUs, maxPulseUs);
-            setPulseUs(pulseWidth);
-        }
+        void setAngle(float angle) {}
 
         void disable() {
             servo.detach();
         }
 
-        int getCurrentAngle() const {
+        int getTargetAngle() const {
             return map(currentPulseUs, minPulseUs, maxPulseUs, 0, 180);
         }
     
