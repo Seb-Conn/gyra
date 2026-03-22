@@ -1,3 +1,5 @@
+#pragma once
+
 #include "network/Telemetry.h"
 
 class Updatable {
