@@ -95,4 +95,7 @@ void SetTelemetryData() {
     AddTelemetry("gyro_x", String(imuData.gx * RAD_TO_DEG));
     AddTelemetry("gyro_y", String(imuData.gy * RAD_TO_DEG));
     AddTelemetry("gyro_z", String(imuData.gz * RAD_TO_DEG));
+
+    AddTelemetry("Servo 18 Target", String(servo1.getTargetAngle()));
+    AddTelemetry("Servo 18 Position", String(servo1.getCurrentAngle()));
 }

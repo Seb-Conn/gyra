@@ -12,8 +12,10 @@ public:
 
         void build() {
             servo.attach(servoPin, minPulseUs, maxPulseUs);
-            currentPulseUs = (minPulseUs + maxPulseUs) / 2;
-            servo.writeMicroseconds(currentPulseUs);
+
+
+            setAngle((minAngle + maxAngle) / 2); 
+            currentAngle = (minAngle + maxAngle) / 2;
         }
 
         void setPositionConstraints(int minAngle, int maxAngle) {
@@ -56,7 +58,7 @@ public:
 
         void update(float dt) override {
             float error = targetAngle - currentAngle;
-            float maxStep = targetVelocity * dt;
+            float maxStep = targetVelocity * (dt / 1000.0f);
             float step = constrain(error, -maxStep, maxStep);
 
             currentAngle += step;
@@ -72,8 +74,6 @@ private:
     float maxVelocity = 180; // degrees per second
     int frequency;
 
-    int currentPulseUs;
-
     Servo servo;
 
     float targetAngle = 0;
@@ -84,6 +84,5 @@ private:
     void setPulseUs(int pulseUs) {
         pulseUs = constrain(pulseUs, minPulseUs, maxPulseUs);
         servo.writeMicroseconds(pulseUs);
-        currentPulseUs = pulseUs;
     }
 };
