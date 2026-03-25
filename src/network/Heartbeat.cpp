@@ -1,24 +1,24 @@
+#include <Updatable.h>
+
 #include "network/NetworkManager.h"
 
-const int heartbeatIntervalMs = 250;
-
-uint32_t lastHeartbeatTime = 0;
-uint16_t currentSequence = 0;
+const int HEARTBEAT_INTERVAL = 250;
+uint32_t currentSequence = 0;
 
 uint8_t data[6]; // 2 bytes for sequence, 4 bytes for uptime
 
 void HeartbeatUpdate();
+void HeartbeatInit();
+
+void HeartbeatInit() {
+    Updatable::registerFunction([](float dt) { HeartbeatUpdate(); }, HEARTBEAT_INTERVAL);
+}
 
 void HeartbeatUpdate() {  
-    uint32_t uptimeMs = millis();
-
-    if (uptimeMs - lastHeartbeatTime <= heartbeatIntervalMs) {
-        return;
-    }
-
     data[0] = currentSequence & 0xFF;         // LSB
     data[1] = (currentSequence >> 8) & 0xFF;  // MSB
 
+    uint32_t uptimeMs = millis();
     // Uptime (4 bytes, little-endian)
     data[2] = uptimeMs & 0xFF;
     data[3] = (uptimeMs >> 8) & 0xFF;
@@ -27,5 +27,4 @@ void HeartbeatUpdate() {
 
     SendHeartbeatPacket(data);
     currentSequence++;
-    lastHeartbeatTime = uptimeMs;
 }
