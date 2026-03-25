@@ -13,13 +13,14 @@
 #include "Updatable.h"
 
 void SetTelemetryData();
+void sendLog(float dt);
 
 ServoDriver servo1(18, 500, 2500); // Example servo on pin 18
 ServoDriver servo2(19, 500, 2500); // Example servo on pin 19
 
 ConfigVariable<float> servo18Position("servo18Position", 90.0f, 0.0f, 180.0f);
 ConfigVariable<float> servo19Position("servo19Position", 90.0f, 0.0f, 180.0f);
-ConfigVariable<float> servoVelocity("servoVelocity", 180.0f); 
+ConfigVariable<float> servoVelocity("servoVelocity", 180.0f, 0.0f, 1000.0f); 
 
 float dt = 0;
 float lastUpdateTime = 0;
@@ -41,7 +42,6 @@ void setup() {
 
     Serial.print("Connecting...");
     while (!GetAppConnection()) {
-        Serial.print(".");
         NetworkUpdate();
     }
 
