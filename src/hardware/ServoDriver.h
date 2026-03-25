@@ -1,11 +1,11 @@
 #pragma once
 
+#include <functional>
 #include <Arduino.h>
 #include <ESP32Servo.h>
+#include <Updatable.h>
 
-#include "Updatable.h"
-
-class ServoDriver : public Updatable {
+class ServoDriver {
 public:
     ServoDriver(int pin, int minUs = 1000, int maxUs = 2000)
         : servoPin(pin), minPulseUs(minUs), maxPulseUs(maxUs) {}
@@ -13,6 +13,7 @@ public:
         void build() {
             servo.attach(servoPin, minPulseUs, maxPulseUs);
 
+            Updatable::registerFunction([this](float dt) {this->update(dt);}, 20);
 
             setAngle((minAngle + maxAngle) / 2); 
             currentAngle = (minAngle + maxAngle) / 2;
@@ -56,7 +57,7 @@ public:
             return currentAngle;
         }
 
-        void update(float dt) override {
+        void update(float dt) {
             float error = targetAngle - currentAngle;
             float maxStep = targetVelocity * (dt / 1000.0f);
             float step = constrain(error, -maxStep, maxStep);
