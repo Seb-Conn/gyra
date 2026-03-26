@@ -1,7 +1,23 @@
 #include <WiFi.h>
 #include <WiFiUdp.h>
+#include <Updatable.h>
 
 #include "constants/NetworkConstants.h"
+
+void NetworkInit();
+void NetworkUpdate();
+void UpdateAppEndpoint(WiFiUDP &udp);
+void pollInputSocket();
+void pollConfigSocket();
+String GetLastInputPacket();
+String GetLastConfigPacket();
+void SendTelemetryPacket(const String &json);
+void SendLogsPacket(const String &json);
+void SendConfigRequestPacket(const String &json);
+void SendHeartbeatPacket(const byte data[]);
+bool GetAppConnection();
+
+static const int NETWORK_UPDATE_INTERVAL = 10; 
 
 WiFiUDP udpConfig;
 WiFiUDP udpInput;
@@ -18,19 +34,6 @@ static bool appConnected = false;
 
 bool inputRead;
 bool configRead;
-
-void NetworkInit();
-void NetworkUpdate();
-void UpdateAppEndpoint(WiFiUDP &udp);
-void pollInputSocket();
-void pollConfigSocket();
-String GetLastInputPacket();
-String GetLastConfigPacket();
-void SendTelemetryPacket(const String &json);
-void SendLogsPacket(const String &json);
-void SendConfigRequestPacket(const String &json);
-void SendHeartbeatPacket(const byte data[]);
-bool GetAppConnection();
 
 void NetworkInit() {
     WiFi.softAP(WIFI_SSID, WIFI_PASSWORD);
@@ -50,6 +53,8 @@ void NetworkInit() {
 
     Serial.print("Input port listening on ");
     Serial.println(PORT_INPUT);
+
+    Updatable::registerFunction([](float dt) { NetworkUpdate(); }, NETWORK_UPDATE_INTERVAL);
 }
 
 void NetworkUpdate() {

@@ -1,16 +1,17 @@
 #include <ArduinoJson.h>
 #include <WString.h>
+#include <Updatable.h>
 
 #include "network/NetworkManager.h"
 #include "hardware/IMU.h"
 #include "constants/NetworkConstants.h"
 
+void TelemetryInit();
 JsonDocument BuildTelemetry();
 void AddTelemetry(String key, String val);
-void UpdateTelemetry();
+void TelemetryUpdate();
 void SendError(String msg);
 void SendWarning(String msg);
-
 
 class TelemetryEntry {
     public:
@@ -35,11 +36,11 @@ uint8_t telemetryCount = 0;    // number of entries currently in use
 
 char jsonBuffer[256];
 
-void TelemetryUpdate() {
-    if (millis() - millisLastTelemetrySent < TELEMETRY_INTERVAL_MS) {
-        return;
-    }
-    
+void TelemetryInit() {
+    Updatable::registerFunction([](float dt) {TelemetryUpdate(); }, TELEMETRY_INTERVAL);
+}
+
+void TelemetryUpdate() {    
     millisLastTelemetrySent = millis();
 
     String packetContents;

@@ -1,14 +1,16 @@
 #include <ArduinoJson.h>
 #include <WString.h>
+#include <Updatable.h>
 
 #include "network/NetworkManager.h"
 #include "config/ConfigRegistry.h"
 #include "config/ConfigVariable.h"
 
-
 void ConfigInit();
 void ConfigUpdate();
 void SendConfigRequest(String key, float defaultValue, float min, float max);
+
+static const int CONFIG_UPDATE_INTERVAL = 50; // Check for config updates every 100 ms
 
 JsonDocument docRecv; 
 JsonDocument docSend;
@@ -17,6 +19,8 @@ void ConfigInit() {
     for (auto& entry : GetConfigEntries()) {
         SendConfigRequest(entry.name, entry.defaultValue, entry.minValue, entry.maxValue);
     }
+
+    Updatable::registerFunction([](float dt) { ConfigUpdate(); }, CONFIG_UPDATE_INTERVAL);
 }
 
 void ConfigUpdate() {

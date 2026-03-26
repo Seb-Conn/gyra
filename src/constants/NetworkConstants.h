@@ -10,4 +10,5 @@ constexpr int PORT_LOGS      = 8891; // ESP32 → Unity
 constexpr int PORT_CONFIG_REQUEST = 8892; // ESP32 → Unity
 constexpr int PORT_HEARTBEAT_SEND = 8894; // ESP32 → Unity
 
-constexpr int TELEMETRY_INTERVAL_MS = 100; // Send telemetry every 100ms
+constexpr int TELEMETRY_INTERVAL = 100; // Send telemetry every 100ms
+constexpr int HEARTBEAT_INTERVAL = 250; // Send heartbeat every 250ms
