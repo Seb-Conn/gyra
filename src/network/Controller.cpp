@@ -21,7 +21,7 @@ void ControllerInit() {
     Updatable::registerFunction([](float dt) { ControllerUpdate(); }, INTERVAL);
 }
 
-void ControllerUpdate(float dt) {
+void ControllerUpdate() {
     String packetContents = GetLastInputPacket();
 
     deserializeJson(doc, packetContents);

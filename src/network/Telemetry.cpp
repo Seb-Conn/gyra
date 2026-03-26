@@ -9,7 +9,7 @@
 void TelemetryInit();
 JsonDocument BuildTelemetry();
 void AddTelemetry(String key, String val);
-void UpdateTelemetry();
+void TelemetryUpdate();
 void SendError(String msg);
 void SendWarning(String msg);
 
@@ -29,8 +29,6 @@ class TelemetryEntry {
     } 
 };
 
-static const int TELEMETRY_INTERVAL_MS = 200; 
-
 static int millisLastTelemetrySent = 0;
 
 TelemetryEntry telemetryData[32]; //Max 32 telemetry entries
@@ -39,14 +37,10 @@ uint8_t telemetryCount = 0;    // number of entries currently in use
 char jsonBuffer[256];
 
 void TelemetryInit() {
-    Updatable::registerFunction([](float dt) { TelemetryUpdate(); }, TELEMETRY_INTERVAL_MS);
+    Updatable::registerFunction([](float dt) {TelemetryUpdate(); }, TELEMETRY_INTERVAL);
 }
 
-void TelemetryUpdate() {
-    if (millis() - millisLastTelemetrySent < TELEMETRY_INTERVAL_MS) {
-        return;
-    }
-    
+void TelemetryUpdate() {    
     millisLastTelemetrySent = millis();
 
     String packetContents;

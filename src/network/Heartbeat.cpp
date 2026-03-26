@@ -1,8 +1,8 @@
 #include <Updatable.h>
 
 #include "network/NetworkManager.h"
+#include "constants/NetworkConstants.h"
 
-const int HEARTBEAT_INTERVAL = 250;
 uint32_t currentSequence = 0;
 
 uint8_t data[6]; // 2 bytes for sequence, 4 bytes for uptime
