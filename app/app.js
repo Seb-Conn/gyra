@@ -113,24 +113,6 @@ function updateGraph(){
 }
 
 // =======================
-// PILLS
-// =======================
-const pillContainer = document.getElementById("pillContainer");
-function renderPills() {
-    if (!pillContainer) return; // Skip if element doesn't exist
-    pillContainer.innerHTML = "";
-    selectedKeys.forEach((key, i) => {
-        const pill = document.createElement("div");
-        pill.className = "pill";
-        pill.textContent = key;
-        // MATCH COLOR TO GRAPH LINE
-        pill.style.backgroundColor = COLORS[i % COLORS.length];
-        pill.onclick = () => deselectKey(key);
-        pillContainer.appendChild(pill);
-    });
-}
-
-// =======================
 // SELECT / DESELECT
 // =======================
 function selectKey(key){
