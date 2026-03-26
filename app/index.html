@@ -65,15 +65,13 @@
             <div class="console" id="console"></div>
         </div>
 
-    </div>
+        <div class="panel" class="controls">
+            <button id="enable" onclick="sendCommand('enable')">ENABLE</button>
+            <button id="disable" onclick="sendCommand('disable')">DISABLE</button>
+            <button id="estop" class="danger" onclick="sendCommand('estop')">E-STOP</button>
+        </div>
 
-    <!-- CONTROLS -->
-    <div class="controls">
-        <button onclick="sendCommand('enable')">ENABLE</button>
-        <button onclick="sendCommand('disable')">DISABLE</button>
-        <button class="danger" onclick="sendCommand('estop')">E-STOP</button>
     </div>
-
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>

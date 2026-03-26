@@ -113,6 +113,24 @@ function updateGraph(){
 }
 
 // =======================
+// PILLS
+// =======================
+const pillContainer = document.getElementById("pillContainer");
+function renderPills() {
+    if (!pillContainer) return; // Skip if element doesn't exist
+    pillContainer.innerHTML = "";
+    selectedKeys.forEach((key, i) => {
+        const pill = document.createElement("div");
+        pill.className = "pill";
+        pill.textContent = key;
+        // MATCH COLOR TO GRAPH LINE
+        pill.style.backgroundColor = COLORS[i % COLORS.length];
+        pill.onclick = () => deselectKey(key);
+        pillContainer.appendChild(pill);
+    });
+}
+
+// =======================
 // SELECT / DESELECT
 // =======================
 function selectKey(key){
@@ -171,13 +189,31 @@ const timeSelect = document.getElementById("timePeriodSelect");
 timeSelect.addEventListener("change", () => {
     const seconds = parseInt(timeSelect.value);
     MAX_POINTS = Math.floor(seconds * 1000 / updateInterval);
-    // pad existing history arrays
+
+    // trim or pad existing history arrays
     selectedKeys.forEach(k=>{
-        while(historyData[k].length<MAX_POINTS){
-            historyData[k].unshift(state[k]??0);
+        const arr = historyData[k] || [];
+        if (arr.length > MAX_POINTS) {
+            // keep latest values
+            historyData[k] = arr.slice(arr.length - MAX_POINTS);
+        } else {
+            while(historyData[k].length < MAX_POINTS){
+                historyData[k].unshift(state[k] ?? 0);
+            }
         }
     });
 });
+
+//========================
+// KEYBOARD SHORTCUTS
+//========================
+window.addEventListener("keydown", (event) => {
+    event.preventDefault(); // prevent scrolling, double press, etc.
+
+    if (event.key === " ") document.getElementById("estop").click();
+    if (event.key === "Backspace") document.getElementById("enable").click();
+    if (event.key === "Enter") document.getElementById("disable").click();
+})
 
 // =======================
 // LOOPS
