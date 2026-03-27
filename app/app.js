@@ -224,3 +224,75 @@ setInterval(()=>{
     log("Heartbeat OK");
     if(Math.random()<0.3) log("Warning: tilt high","warn");
 },2000);
+
+// =======================
+// SETUP WEBSOCKETS
+// =======================
+const socket = new WebSocket("");
+
+socket.addEventListener("open", (event) => {
+    socket.send("connection open");
+});
+
+socket.addEventListener("message", (event) => {
+    handleMessage(event.data);
+});
+
+// =======================
+// RECEIVE WEBSOCKETS
+// =======================
+
+function handleMessage(msg) {
+    const obj = JSON.parse(msg);
+
+    switch (obj.type) {
+        case "pong":
+            handlePong();        
+        default:
+            break;
+    }
+}
+
+function handlePong() {
+    const currentTime = new Date();
+    const rtt = currentTime - pingTime;
+
+    
+}
+
+// =======================
+// SEND WEBSOCKETS
+// =======================
+
+var pingTime = 0;
+
+function buildConfigPacket(k, v) {
+    var obj = {type: "configUpdate",key: k, value: v}
+
+    const json = JSON.stringify(obj);
+    return json;
+}
+
+function buildInputPacket() {
+
+}
+
+function buildCommandPacket(cmd) {
+    var obj = {type: "cmd", command: cmd}
+
+    const json = JSON.stringify(obj);
+    return json;
+}
+
+function ping() {
+    var obj = {type: "ping"}
+
+    const json = JSON.stringify(obj);
+
+    pingTime = new Date(); //current time
+    return json;
+}
+
+function sendMessage(msg) {
+    socket.send(msg)
+}
