@@ -7,7 +7,7 @@
 #include "config/ConfigVariable.h"
 
 void ConfigInit();
-void ConfigUpdate();
+void ConfigUpdate(String packet);
 void SendConfigRequest(String key, float defaultValue, float min, float max);
 
 static const int CONFIG_UPDATE_INTERVAL = 50; // Check for config updates every 100 ms
@@ -20,17 +20,14 @@ void ConfigInit() {
         SendConfigRequest(entry.name, entry.defaultValue, entry.minValue, entry.maxValue);
     }
 
-    Updatable::registerFunction([](float dt) { ConfigUpdate(); }, CONFIG_UPDATE_INTERVAL);
+    registerFunction("config", [](String packet) {ConfigUpdate(packet);});
 }
 
-void ConfigUpdate() {
-    String packet = GetLastConfigPacket();
+void ConfigUpdate(String packet) {
     if (packet == "") return;
     Serial.println("Config update processing");
 
     deserializeJson(docRecv, packet);
-
-    if (docRecv["type"] != "config") return;
 
     for (auto& entry : GetConfigEntries()) {
         if (docRecv["key"] == entry.name) {
@@ -58,5 +55,5 @@ void SendConfigRequest(String key, float defaultValue, float min, float max) {
 
     String packetContents;
     serializeJson(docSend, packetContents);
-    SendConfigRequestPacket(packetContents);
+    SendPacket(packetContents);
 }

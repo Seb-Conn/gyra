@@ -22,7 +22,8 @@ void ControllerInit() {
 }
 
 void ControllerUpdate() {
-    String packetContents = GetLastInputPacket();
+    //String packetContents = GetLastInputPacket();
+    String packetContents = "";
 
     deserializeJson(doc, packetContents);
 

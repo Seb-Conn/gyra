@@ -7,40 +7,15 @@
 #include "constants/NetworkConstants.h"
 #include "network/NetworkManager.h"
 #include "network/Telemetry.h"
-
-// void NetworkInit(); //TODO
-// void NetworkUpdate(); //TODO
-// void UpdateAppEndpoint(WiFiUDP &udp); //TODO
-// void pollInputSocket(); //TODO
-// void pollConfigSocket(); //TODO
-// String GetLastInputPacket(); //TODO
-// String GetLastConfigPacket(); //TODO
-// void SendTelemetryPacket(const String &json); //TODO
-// void SendLogsPacket(const String &json); //TODO
-// void SendConfigRequestPacket(const String &json); //TODO
-// void SendHeartbeatPacket(const byte data[]); //TODO
-// bool GetAppConnection(); //TODO
-
-// void onWebSocketEvent(AsyncWebSocket *server, AsyncWebSocketClient *client, AwsEventType type, void *arg, uint8_t *data, size_t len);
+#include <map>
 
 AsyncWebServer server(80);
 AsyncWebSocket webSocket("/ws");
 
-WiFiUDP udpConfig;
-WiFiUDP udpInput;
-WiFiUDP udpTelemetry;
-WiFiUDP udpLogs;
-WiFiUDP udpConfigRequest;
-WiFiUDP udpHeartbeatSend;
-
-String lastInputPacket = "";
-String lastConfigPacket = "";
-
 IPAddress appIP;
 static bool appConnected = false;
 
-bool inputRead;
-bool configRead;
+std::map<String, std::function<void(String)>> functionCallRegistry;
 
 void NetworkInit() {
     initWifi();
@@ -84,9 +59,11 @@ void onWebSocketEvent(AsyncWebSocket *server, AsyncWebSocketClient *client, AwsE
     switch (type) {
         case WS_EVT_CONNECT:
             Serial.printf("WebSocket client #%u connected from %s\n", client->id(), client->remoteIP().toString().c_str());
+            appConnected = true;
             break;
         case WS_EVT_DISCONNECT:
             Serial.printf("WebSocket client #%u disconnected\n", client->id());
+            appConnected = false;
             break;
         case WS_EVT_DATA:
             handleWebSocketMessage(arg, data, len);
@@ -97,6 +74,14 @@ void onWebSocketEvent(AsyncWebSocket *server, AsyncWebSocketClient *client, AwsE
             break;
     };
 }
+
+// ----------------------------Registry-------------------------------------
+
+void registerFunction(String listeningType, std::function<void(String)> function) {
+    functionCallRegistry[listeningType] = function;
+}
+
+// ----------------------------Receive Functions----------------------------
 
 void handleWebSocketMessage(void *arg, uint8_t *data, size_t len) {
     StaticJsonDocument<256> doc;
@@ -117,79 +102,20 @@ void handleWebSocketMessage(void *arg, uint8_t *data, size_t len) {
     if (strcmp(type, "ping") == 0) {
         sendPong();
     }
-}
-
-void UpdateAppEndpoint(WiFiUDP &udp) {
-    appIP = udp.remoteIP();
-    appConnected = true;
-}
-
-// ----------------------------Receive Functions----------------------------
-
-void pollInputSocket() {
-    int packetSize = udpInput.parsePacket();
-    if (!packetSize) return;
-
-    char buffer[512];
-    int len = udpInput.read(buffer, sizeof(buffer) - 1);
-    buffer[len] = 0;
-
-    UpdateAppEndpoint(udpInput);
-
-    inputRead = false;
-    lastInputPacket = String(buffer);
-}
-
-void pollConfigSocket() {
-    int packetSize = udpConfig.parsePacket();
-    if (!packetSize) return;
-
-    char buffer[256];
-    int len = udpConfig.read(buffer, sizeof(buffer) - 1);
-    buffer[len] = 0;
-
-    UpdateAppEndpoint(udpConfig);
-
-    configRead = false;
-    lastConfigPacket = String(buffer);
-}
-
-String GetLastInputPacket() {
-    if (inputRead) return "";
-    inputRead = true;
-    return lastInputPacket;
-}
-
-String GetLastConfigPacket() {
-    if (configRead) return "";
-    configRead = true;
-    return lastConfigPacket;
+    else {
+        auto it = functionCallRegistry.find(type);
+        if (it != functionCallRegistry.end()) {
+            it->second(doc.as<String>()); // actually call the function
+        } else {
+            Serial.printf("Unknown packet type: %s\n", type);
+        }
+    }
 }
 
 // ----------------------------Send Functions----------------------------
 
-void SendTelemetryPacket(const String &json) {
-    if (!appConnected) return;
-
-    udpTelemetry.beginPacket(appIP, PORT_TELEMETRY);
-    udpTelemetry.print(json);
-    udpTelemetry.endPacket();
-}
-
-void SendLogsPacket(const String &json) {
-    if (!appConnected) return;
-
-    udpLogs.beginPacket(appIP, PORT_LOGS);
-    udpLogs.print(json);
-    udpLogs.endPacket();
-}
-
-void SendConfigRequestPacket(const String &json) {
-    if (!appConnected) return;
-
-    udpConfigRequest.beginPacket(appIP, PORT_CONFIG_REQUEST);
-    udpConfigRequest.print(json);
-    udpConfigRequest.endPacket();
+void SendPacket(const String &json) {
+    webSocket.textAll(json);
 }
 
 void sendPong() {

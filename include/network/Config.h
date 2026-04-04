@@ -3,4 +3,4 @@
 #include <WString.h>
 
 void ConfigInit();
-void ConfigUpdate();
+void ConfigUpdate(String packet);

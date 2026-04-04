@@ -45,7 +45,7 @@ void TelemetryUpdate() {
 
     String packetContents;
     serializeJson(BuildTelemetry(), packetContents);
-    SendTelemetryPacket(packetContents);
+    SendPacket(packetContents);
 }
 
 void AddTelemetry(String key, String val) { 
@@ -74,14 +74,9 @@ JsonDocument BuildTelemetry() {
     doc["type"] = "telemetry";
     doc["timestamp"] = (String) millis();
 
-    Orientation imuOrientation = GetIMUOrientation(IMURead());
-    doc["orientation"] = (String)(imuOrientation.x * RAD_TO_DEG) + "," + 
-                         (String)(imuOrientation.y * RAD_TO_DEG) + "," + 
-                         (String)(imuOrientation.z * RAD_TO_DEG);
-
     JsonObject data = doc.createNestedObject("data");
 
-    doc["battery"] = (String) 35.5; // TODO: Replace with actual battery voltage reading
+    data["battery"] = (String) 35.5; // TODO: Replace with actual battery voltage reading
 
     for (int i = 0; i < telemetryCount; i++) {
         data[telemetryData[i].key] = telemetryData[i].val;
@@ -101,7 +96,7 @@ void SendLog(String msg) {
 
     String packetContents;
     serializeJson(doc, packetContents);
-    SendLogsPacket(packetContents);
+    SendPacket(packetContents);
 }
 
 void SendWarning(String msg) {
@@ -115,7 +110,7 @@ void SendWarning(String msg) {
 
     String packetContents;
     serializeJson(doc, packetContents);
-    SendLogsPacket(packetContents);
+    SendPacket(packetContents);
 }
 
 void SendError(String msg) {
@@ -129,5 +124,5 @@ void SendError(String msg) {
 
     String packetContents;
     serializeJson(doc, packetContents);
-    SendLogsPacket(packetContents);
+    SendPacket(packetContents);
 }

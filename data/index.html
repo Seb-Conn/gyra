@@ -23,11 +23,6 @@
 
         <div class="panel" id="telemetryPanel">
             <h2>Telemetry</h2>
-            <div class="telemetry-item" data-key="imu.angle"><span>Angle</span><span id="angle">0</span></div>
-            <div class="telemetry-item" data-key="motor.speed"><span>Speed</span><span id="speed">0</span></div>
-            <div class="telemetry-item" data-key="control.setpoint"><span>Setpoint</span><span id="setpoint">0</span></div>
-            <div class="telemetry-item" data-key="battery.voltage"><span>Battery</span><span id="batteryDisplay">12</span></div>
-            <div class="telemetry-item" data-key="ping"><span>Ping</span><span id="pingDisplay">0</span></div>
         </div>
 
         <div class="panel graph-panel">
@@ -51,11 +46,8 @@
     <!-- RIGHT -->
     <div class="right">
 
-        <div class="panel">
+        <div class="panel" id="configPanel">
             <h2>Config</h2>
-            <div class="config-item">Kp <input id="kp" type="number" step="0.01" value="1.2"></div>
-            <div class="config-item">Ki <input id="ki" type="number" step="0.01" value="0.3"></div>
-            <div class="config-item">Kd <input id="kd" type="number" step="0.01" value="0.05"></div>
         </div>
 
         <div class="panel console-panel">

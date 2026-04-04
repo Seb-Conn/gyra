@@ -3,9 +3,8 @@
 // =======================
 let state = {};
 let selectedKeys = [];
-const telemetryItems = ["imu.angle","motor.speed","control.setpoint","battery.voltage","ping"];
 let historyData = {};
-let MAX_POINTS = 60; // will adjust based on time period
+let MAX_POINTS = 60; // adjustable via time period dropdown
 const updateInterval = 50; // ms
 const COLORS = ["#4fd1c5","#f0c674","#ff5c5c","#9aa0a6","#8b5cf6"];
 let chart;
@@ -21,61 +20,72 @@ consoleToggle.addEventListener("click", () => {
     consoleToggle.textContent = autoScrollEnabled ? "⏸️" : "▶️";
 });
 
-// =======================
-// GRAPH TOGGLE
-// =======================
-const graphToggle = document.getElementById("graphToggle");
-graphToggle.addEventListener("click", () => {
-    graphUpdateEnabled = !graphUpdateEnabled;
-    graphToggle.textContent = graphUpdateEnabled ? "⏸️" : "▶️";
-});
-
-function log(msg,type="log"){
-    const div=document.createElement("div");
-    div.className=type;
-    div.textContent="> "+msg;
-    const consoleEl=document.getElementById("console");
+function log(msg, type="log"){
+    const div = document.createElement("div");
+    div.className = type;
+    div.textContent = "> " + msg;
+    switch(type){
+        case "warn": div.style.color = "#ff9900"; break;
+        case "error": div.style.color = "#ff4c4c"; break;
+        default: div.style.color = "#ffffff"; break;
+    }
+    const consoleEl = document.getElementById("console");
     consoleEl.appendChild(div);
     if(autoScrollEnabled) consoleEl.scrollTop = consoleEl.scrollHeight;
 }
 
 // =======================
-// FAKE TELEMETRY
+// TELEMETRY PANEL DYNAMIC ELEMENTS
 // =======================
-function fakeTelemetry(){
-    const t=Date.now()/500;
-    return {
-        "imu.angle": Math.sin(t)*15,
-        "motor.speed": Math.abs(Math.sin(t/2)*50),
-        "control.setpoint": Math.sin(t/3)*10,
-        "battery.voltage": 12+Math.sin(t/10),
-        "ping": Math.floor(Math.random()*30)
-    };
+const telemetryPanel = document.getElementById("telemetryPanel");
+
+function ensureTelemetryElement(key) {
+    if (!document.getElementById(key.replace(/\./g,"_"))) {
+        const el = document.createElement("div");
+        el.className = "telemetry-item";
+        el.dataset.key = key;
+        el.id = key.replace(/\./g,"_");
+        el.textContent = key + ": 0";
+        el.addEventListener("click", () => {
+            selectedKeys.includes(key) ? deselectKey(key) : selectKey(key);
+        });
+        telemetryPanel.appendChild(el);
+    }
 }
+
+// Always include 'ping' as a telemetry item
+ensureTelemetryElement("ping");
 
 // =======================
 // DASHBOARD UPDATE
 // =======================
 function onTelemetry(data){
-    Object.assign(state,data);
-    document.getElementById("angle").innerText=state["imu.angle"].toFixed(2);
-    document.getElementById("speed").innerText=state["motor.speed"].toFixed(2);
-    document.getElementById("setpoint").innerText=state["control.setpoint"].toFixed(2);
-    document.getElementById("batteryDisplay").innerText=state["battery.voltage"].toFixed(2);
-    document.getElementById("pingDisplay").innerText=state["ping"];
+    Object.assign(state, data);
 
-    selectedKeys.forEach(k=>{
-        if(!historyData[k]) historyData[k]=[];
-        historyData[k].push(state[k]);
-        if(historyData[k].length>MAX_POINTS) historyData[k].shift();
-    });
+    Object.keys(data).forEach(k => {
+        ensureTelemetryElement(k);
 
-    // pad new keys
-    selectedKeys.forEach(k=>{
-        while(historyData[k].length<MAX_POINTS){
-            historyData[k].unshift(state[k]??0);
+        const el = document.getElementById(k.replace(/\./g,"_"));
+        if(el) el.innerText = `${k}: ${(typeof data[k] === "number") ? data[k].toFixed(2) : data[k]}`;
+
+        if(!historyData[k]){
+            historyData[k] = Array(MAX_POINTS).fill(state[k] ?? 0);
+        }
+
+        historyData[k].push(state[k] ?? 0);
+        if(historyData[k].length > MAX_POINTS){
+            historyData[k].shift();
         }
     });
+
+    selectedKeys.forEach(k => {
+        while(historyData[k].length < MAX_POINTS){
+            historyData[k].unshift(state[k] ?? 0);
+        }
+    });
+
+    highlightTelemetry();
+    renderPills();
 }
 
 // =======================
@@ -100,30 +110,40 @@ window.addEventListener("load",()=>{
 // UPDATE GRAPH
 // =======================
 function updateGraph(){
-    if(!chart || !graphUpdateEnabled) return;
-    chart.data.labels=Array.from({length:MAX_POINTS},(_,i)=>i);
-    chart.data.datasets=selectedKeys.map((k,i)=>({
-        label:k,
-        data:historyData[k],
-        borderColor:COLORS[i%COLORS.length],
-        backgroundColor:"transparent",
-        tension:0.2
+    if(!chart) return;
+    if(!graphUpdateEnabled) return;
+
+    chart.data.labels = Array.from({length: MAX_POINTS}, (_, i) => i);
+    chart.data.datasets = selectedKeys.map((k, i) => ({
+        label: k,
+        data: historyData[k] || [],
+        borderColor: COLORS[i % COLORS.length],
+        backgroundColor: "transparent",
+        tension: 0.2
     }));
     chart.update();
 }
+
+// =======================
+// GRAPH TOGGLE
+// =======================
+const graphToggle = document.getElementById("graphToggle");
+graphToggle.addEventListener("click", () => {
+    graphUpdateEnabled = !graphUpdateEnabled;
+    graphToggle.textContent = graphUpdateEnabled ? "⏸️" : "▶️";
+});
 
 // =======================
 // PILLS
 // =======================
 const pillContainer = document.getElementById("pillContainer");
 function renderPills() {
-    if (!pillContainer) return; // Skip if element doesn't exist
+    if (!pillContainer) return;
     pillContainer.innerHTML = "";
     selectedKeys.forEach((key, i) => {
         const pill = document.createElement("div");
         pill.className = "pill";
         pill.textContent = key;
-        // MATCH COLOR TO GRAPH LINE
         pill.style.backgroundColor = COLORS[i % COLORS.length];
         pill.onclick = () => deselectKey(key);
         pillContainer.appendChild(pill);
@@ -136,15 +156,16 @@ function renderPills() {
 function selectKey(key){
     if(!selectedKeys.includes(key)){
         selectedKeys.push(key);
-        historyData[key]=historyData[key]||[];
-        const existingLength=selectedKeys.length>1?historyData[selectedKeys[0]].length:0;
-        historyData[key]=Array(existingLength).fill(state[key]??0);
+        historyData[key] = historyData[key] || [];
+        const existingLength = selectedKeys.length > 1 ? historyData[selectedKeys[0]].length : 0;
+        historyData[key] = Array(existingLength).fill(state[key] ?? 0);
     }
+    renderPills();
     highlightTelemetry();
 }
 
 function deselectKey(key){
-    selectedKeys=selectedKeys.filter(k=>k!==key);
+    selectedKeys = selectedKeys.filter(k => k !== key);
     renderPills();
     highlightTelemetry();
 }
@@ -162,17 +183,10 @@ function highlightTelemetry() {
             el.style.backgroundColor = COLORS[selectedIndex % COLORS.length];
         } else {
             el.classList.remove("selected");
-            el.style.backgroundColor = ""; // reset
+            el.style.backgroundColor = "";
         }
     });
 }
-
-document.querySelectorAll("#telemetryPanel .telemetry-item").forEach(el=>{
-    el.addEventListener("click",()=>{
-        const key=el.dataset.key;
-        selectedKeys.includes(key)?deselectKey(key):selectKey(key);
-    });
-});
 
 // =======================
 // COMMANDS
@@ -190,11 +204,9 @@ timeSelect.addEventListener("change", () => {
     const seconds = parseInt(timeSelect.value);
     MAX_POINTS = Math.floor(seconds * 1000 / updateInterval);
 
-    // trim or pad existing history arrays
-    selectedKeys.forEach(k=>{
+    selectedKeys.forEach(k => {
         const arr = historyData[k] || [];
         if (arr.length > MAX_POINTS) {
-            // keep latest values
             historyData[k] = arr.slice(arr.length - MAX_POINTS);
         } else {
             while(historyData[k].length < MAX_POINTS){
@@ -204,96 +216,161 @@ timeSelect.addEventListener("change", () => {
     });
 });
 
-//========================
+// =======================
 // KEYBOARD SHORTCUTS
-//========================
+// =======================
 window.addEventListener("keydown", (event) => {
-    event.preventDefault(); // prevent scrolling, double press, etc.
+    // ✅ Allow typing inside inputs
+    const active = document.activeElement;
+    if (active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA")) {
+        return;
+    }
+
+    event.preventDefault();
 
     if (event.key === " ") document.getElementById("estop").click();
     if (event.key === "Backspace") document.getElementById("enable").click();
     if (event.key === "Enter") document.getElementById("disable").click();
-})
+});
 
 // =======================
 // LOOPS
 // =======================
-setInterval(()=>onTelemetry(fakeTelemetry()),updateInterval);
-setInterval(updateGraph,updateInterval);
-setInterval(()=>{
-    log("Heartbeat OK");
-    if(Math.random()<0.3) log("Warning: tilt high","warn");
-},2000);
+setInterval(updateGraph, updateInterval);
 
 // =======================
-// SETUP WEBSOCKETS
+// CONFIG PANEL
 // =======================
-const socket = new WebSocket("ws://" + window.location.host + "/ws");
+const configPanel = document.getElementById("configPanel");
+let configState = {}; 
 
-socket.addEventListener("open", (event) => {
-    socket.send("Dashboard connected");
-});
+function ensureConfigElement(key, value, min, max){
+    if(!document.getElementById("config_"+key)){
+        const el = document.createElement("div");
+        el.className = "config-item";
+        el.id = "config_" + key;
 
-socket.addEventListener("message", (event) => {
-    handleMessage(event.data);
-});
+        const label = document.createElement("span");
+        label.textContent = key + ": ";
+        el.appendChild(label);
+
+        const input = document.createElement("input");
+        input.type = "number";
+        input.value = value;
+        if(min !== null) input.min = min;
+        if(max !== null) input.max = max;
+
+        input.addEventListener("change", () => {
+            input.value = Math.min(input.value, max);
+            input.value = Math.max(input.value, min);
+            sendConfig(key, parseFloat(input.value));
+        });
+
+        el.appendChild(input);
+        configPanel.appendChild(el);
+    }
+}
+
+ensureConfigElement("Test Config", 5, 0, 10);
 
 // =======================
-// RECEIVE WEBSOCKETS
+// WEBSOCKET WITH AUTO-RECONNECT
 // =======================
+let socket;
 
+function connectWebSocket() {
+    socket = new WebSocket("ws://" + window.location.host + "/ws");
+
+    socket.addEventListener("open", () => {
+        log("WebSocket connected", "log");
+        socket.send(JSON.stringify({type:"connect","msg":"Dashboard connected"}));
+    });
+
+    socket.addEventListener("message", (event) => handleMessage(event.data));
+
+    socket.addEventListener("close", () => {
+        log("WebSocket closed, retrying in 2s", "warn");
+        setTimeout(connectWebSocket, 2000);
+    });
+
+    socket.addEventListener("error", (err) => {
+        log("WebSocket error: " + err.message, "error");
+        socket.close();
+    });
+}
+
+connectWebSocket();
+
+// =======================
+// WEBSOCKET HANDLER
+// =======================
 function handleMessage(msg) {
-    const obj = JSON.parse(msg);
+    let obj;
+    try { obj = JSON.parse(msg); } 
+    catch(e){ log("Invalid JSON received","error"); return; }
 
-    switch (obj.type) {
+    switch(obj.type){
+        case "telemetry":
+            onTelemetry(obj.data || {});
+            break;
         case "pong":
-            handlePong();        
+            handlePong();
+            break;
+        case "log":
+        case "warning":
+        case "error":
+            log(obj.message, obj.type);
+            break;
+        case "configRequest":
+            configState[obj.key] = obj.value;
+            ensureConfigElement(obj.key, obj.value, obj.min, obj.max);
+            log(`Config request received: ${obj.key} = ${obj.value}`, "log");
+            break;
         default:
+            log("Unknown message type: " + obj.type,"warn");
             break;
     }
 }
 
-function handlePong() {
-    const currentTime = new Date();
-    const rtt = currentTime - pingTime;
-
-    sendCommand(rtt);
-}
-
 // =======================
-// SEND WEBSOCKETS
+// PING
 // =======================
-
 var pingTime = 0;
-
-setInterval(ping,500);
-
-function buildConfigPacket(k, v) {
-    var obj = {type: "configUpdate", key: k, value: v}
-
-    const json = JSON.stringify(obj);
-    return json;
-}
-
-function buildInputPacket() {
-
-}
-
-function buildCommandPacket(cmd) {
-    var obj = {type: "cmd", command: cmd}
-
-    const json = JSON.stringify(obj);
-    return json;
-}
-
 function ping() {
-    var obj = {type: "ping"}
-    const json = JSON.stringify(obj);
+    if(socket && socket.readyState === WebSocket.OPEN){
+        pingTime = new Date();
+        socket.send(JSON.stringify({type:"ping"}));
+    } else {
+        log("WebSocket not open for ping","warn");
+    }
+}
+setInterval(ping, 500);
 
-    pingTime = new Date(); //current time
-    socket.send(json);
+function handlePong() {
+    const rtt = new Date() - pingTime;
+    state["ping"] = rtt;
+    ensureTelemetryElement("ping");
+    onTelemetry({"ping": rtt});
+    log("Ping RTT: "+rtt+"ms");
 }
 
-function sendMessage(msg) {
-    socket.send(msg)
+// =======================
+// SEND CONFIG TO ESP32
+// =======================
+function sendConfig(key, value){
+    configState[key] = value;
+    const packet = JSON.stringify({type:"config", key:key, value:value});
+    if(socket && socket.readyState === WebSocket.OPEN){
+        socket.send(packet);
+        log(`Config sent: ${key} = ${value}`, "log");
+    } else {
+        log(`Cannot send config, WebSocket closed: ${key} = ${value}`, "warn");
+    }
+}
+
+// =======================
+// SEND COMMAND PACKETS
+// =======================
+function buildCommandPacket(cmd){
+    return JSON.stringify({type:"cmd",command:cmd});
 }

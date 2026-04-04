@@ -5,7 +5,6 @@
 #include "network/NetworkManager.h"
 #include "network/Telemetry.h"
 #include "network/Controller.h"
-#include "network/Heartbeat.h"
 #include "hardware/IMU.h"
 #include "network/Config.h"
 #include "hardware/ServoDriver.h"
@@ -42,6 +41,10 @@ void setup() {
 
     Serial.println();
 
+    while (!GetAppConnection()) {
+        delay(10);
+    }
+
     Serial.println("Connected to app");
 
     SendLog("Robot Conencted Successfully");
@@ -56,7 +59,6 @@ void setup() {
 
     TelemetryInit();
     ControllerInit();
-    HeartbeatInit();
     ConfigInit();
 
     lastUpdateTime = millis();
@@ -88,4 +90,9 @@ void SetTelemetryData() {
 
     AddTelemetry("Servo 18 Target", String(servo1.getTargetAngle()));
     AddTelemetry("Servo 18 Position", String(servo1.getCurrentAngle()));
+
+    Orientation imuOrientation = GetIMUOrientation(IMURead());
+    AddTelemetry("IMU X", (String)(imuOrientation.x * RAD_TO_DEG)); 
+    AddTelemetry("IMU Y", (String)(imuOrientation.y * RAD_TO_DEG)); 
+    AddTelemetry("IMU Z", (String)(imuOrientation.z * RAD_TO_DEG));
 }
