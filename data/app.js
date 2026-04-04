@@ -228,10 +228,10 @@ setInterval(()=>{
 // =======================
 // SETUP WEBSOCKETS
 // =======================
-const socket = new WebSocket("");
+const socket = new WebSocket("ws://" + window.location.host + "/ws");
 
 socket.addEventListener("open", (event) => {
-    socket.send("connection open");
+    socket.send("Dashboard connected");
 });
 
 socket.addEventListener("message", (event) => {
@@ -257,7 +257,7 @@ function handlePong() {
     const currentTime = new Date();
     const rtt = currentTime - pingTime;
 
-    
+    sendCommand(rtt);
 }
 
 // =======================
@@ -266,8 +266,10 @@ function handlePong() {
 
 var pingTime = 0;
 
+setInterval(ping,500);
+
 function buildConfigPacket(k, v) {
-    var obj = {type: "configUpdate",key: k, value: v}
+    var obj = {type: "configUpdate", key: k, value: v}
 
     const json = JSON.stringify(obj);
     return json;
@@ -286,11 +288,10 @@ function buildCommandPacket(cmd) {
 
 function ping() {
     var obj = {type: "ping"}
-
     const json = JSON.stringify(obj);
 
     pingTime = new Date(); //current time
-    return json;
+    socket.send(json);
 }
 
 function sendMessage(msg) {

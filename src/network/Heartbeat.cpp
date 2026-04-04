@@ -25,6 +25,6 @@ void HeartbeatUpdate() {
     data[4] = (uptimeMs >> 16) & 0xFF;
     data[5] = (uptimeMs >> 24) & 0xFF;
 
-    SendHeartbeatPacket(data);
+    //SendHeartbeatPacket(data);
     currentSequence++;
 }

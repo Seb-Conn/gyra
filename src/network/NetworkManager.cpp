@@ -1,23 +1,30 @@
 #include <WiFi.h>
-#include <WiFiUdp.h>
+#include <AsyncTCP.h>
+#include <ESPAsyncWebServer.h>
 #include <Updatable.h>
+#include "LittleFS.h"
 
 #include "constants/NetworkConstants.h"
+#include "network/NetworkManager.h"
+#include "network/Telemetry.h"
 
-void NetworkInit();
-void NetworkUpdate();
-void UpdateAppEndpoint(WiFiUDP &udp);
-void pollInputSocket();
-void pollConfigSocket();
-String GetLastInputPacket();
-String GetLastConfigPacket();
-void SendTelemetryPacket(const String &json);
-void SendLogsPacket(const String &json);
-void SendConfigRequestPacket(const String &json);
-void SendHeartbeatPacket(const byte data[]);
-bool GetAppConnection();
+// void NetworkInit(); //TODO
+// void NetworkUpdate(); //TODO
+// void UpdateAppEndpoint(WiFiUDP &udp); //TODO
+// void pollInputSocket(); //TODO
+// void pollConfigSocket(); //TODO
+// String GetLastInputPacket(); //TODO
+// String GetLastConfigPacket(); //TODO
+// void SendTelemetryPacket(const String &json); //TODO
+// void SendLogsPacket(const String &json); //TODO
+// void SendConfigRequestPacket(const String &json); //TODO
+// void SendHeartbeatPacket(const byte data[]); //TODO
+// bool GetAppConnection(); //TODO
 
-static const int NETWORK_UPDATE_INTERVAL = 10; 
+// void onWebSocketEvent(AsyncWebSocket *server, AsyncWebSocketClient *client, AwsEventType type, void *arg, uint8_t *data, size_t len);
+
+AsyncWebServer server(80);
+AsyncWebSocket webSocket("/ws");
 
 WiFiUDP udpConfig;
 WiFiUDP udpInput;
@@ -36,30 +43,80 @@ bool inputRead;
 bool configRead;
 
 void NetworkInit() {
+    initWifi();
+    initLittleFS();
+    initWebSocket();
+    initWebPage();
+
+    server.begin();
+}
+
+void initWifi() {
     WiFi.softAP(WIFI_SSID, WIFI_PASSWORD);
     Serial.println("WiFi AP Active. Device IP: " + WiFi.softAPIP().toString());
 
-    udpConfig.begin(PORT_CONFIG);
-    udpInput.begin(PORT_INPUT);
-    udpTelemetry.begin(PORT_TELEMETRY);
-    udpConfig.begin(PORT_CONFIG);
-    udpConfigRequest.begin(PORT_CONFIG_REQUEST);
-    udpHeartbeatSend.begin(PORT_HEARTBEAT_SEND);
-
-    Serial.println("Network initialized and UDP listeners started.");
-
-    Serial.print("Config port listening on ");
-    Serial.println(PORT_CONFIG);
-
-    Serial.print("Input port listening on ");
-    Serial.println(PORT_INPUT);
-
-    Updatable::registerFunction([](float dt) { NetworkUpdate(); }, NETWORK_UPDATE_INTERVAL);
+    //TODO: Check for connection and wait
 }
 
-void NetworkUpdate() {
-    pollInputSocket();
-    pollConfigSocket();
+void initLittleFS() {
+    if (!LittleFS.begin(true)) {
+        Serial.println("An error has occured while mounting LittleFS");
+        return;
+    }
+
+    Serial.println("LittleFS Mounted Succesfully");
+}
+
+void initWebSocket() {
+    webSocket.onEvent(onWebSocketEvent);
+    server.addHandler(&webSocket);
+}
+
+void initWebPage() {
+    server.on("/", HTTP_GET, [](AsyncWebServerRequest *request){
+        request->send(LittleFS, "/index.html", "text/html");
+    });
+
+    server.serveStatic("/", LittleFS, "/");
+}
+
+void onWebSocketEvent(AsyncWebSocket *server, AsyncWebSocketClient *client, AwsEventType type, void *arg, uint8_t *data, size_t len) {
+    switch (type) {
+        case WS_EVT_CONNECT:
+            Serial.printf("WebSocket client #%u connected from %s\n", client->id(), client->remoteIP().toString().c_str());
+            break;
+        case WS_EVT_DISCONNECT:
+            Serial.printf("WebSocket client #%u disconnected\n", client->id());
+            break;
+        case WS_EVT_DATA:
+            handleWebSocketMessage(arg, data, len);
+            break;
+        case WS_EVT_PONG:
+            break;
+        case WS_EVT_ERROR:
+            break;
+    };
+}
+
+void handleWebSocketMessage(void *arg, uint8_t *data, size_t len) {
+    StaticJsonDocument<256> doc;
+    
+    DeserializationError error = deserializeJson(doc, data, len);
+    if (error) {
+        SendError("Error deserializing JSON: " + doc.as<String>());
+        return;
+    }
+
+    const char* type = doc["type"];
+
+    if (!type) {
+        SendWarning("No type found in JSON packet, packet ignored: " + doc.as<String>());
+        return;
+    }
+    
+    if (strcmp(type, "ping") == 0) {
+        sendPong();
+    }
 }
 
 void UpdateAppEndpoint(WiFiUDP &udp) {
@@ -135,12 +192,14 @@ void SendConfigRequestPacket(const String &json) {
     udpConfigRequest.endPacket();
 }
 
-void SendHeartbeatPacket(const byte data[]) {
-    if (!appConnected) return;
+void sendPong() {
+    StaticJsonDocument<128> doc;
+    doc["type"] = "pong";
 
-    udpHeartbeatSend.beginPacket(appIP, PORT_HEARTBEAT_SEND);
-    udpHeartbeatSend.write(data, 6); // Assuming heartbeat data is 6 bytes
-    udpHeartbeatSend.endPacket();
+    String output;
+    serializeJson(doc, output);
+
+    webSocket.textAll(output);
 }
 
 //----------------------------Other Functions----------------------------

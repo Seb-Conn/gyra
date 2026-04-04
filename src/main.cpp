@@ -40,11 +40,6 @@ void setup() {
     delay(1000);
     IMUCalibrate();
 
-    Serial.print("Connecting...");
-    while (!GetAppConnection()) {
-        NetworkUpdate();
-    }
-
     Serial.println();
 
     Serial.println("Connected to app");
