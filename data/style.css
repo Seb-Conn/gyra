@@ -3,12 +3,22 @@ body {
     font-family: sans-serif;
     background: #0f1115;
     color: #e6e6e6;
-    height: 100vh;
+    height: 100%;
+    overflow: hidden;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    height: 100%;
+    overflow: hidden;
 }
 
 .container {
     display: grid;
-    grid-template-columns: 2fr 1fr;
+    grid-template-columns: 1fr 1fr;
     grid-template-rows: auto 1fr auto;
     height: 100%;
     gap: 8px;
@@ -22,9 +32,13 @@ body {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 0 20px;
+    padding: 10px 20px; /* increased top/bottom padding for taller header */
     border-radius: 10px;
     font-family: monospace;
+}
+
+#connection {
+    font-weight: bold;
 }
 
 .status {
@@ -42,8 +56,24 @@ body {
     min-height: 0;
 }
 
-.left { grid-template-rows: auto 1fr; }
-.right { grid-template-rows: auto 1fr; }
+.left { 
+    grid-row: 2; 
+    grid-column: 1; 
+    grid-template-rows: 1fr 1fr; 
+}
+
+.left .panel {
+    overflow-y: auto;
+}
+
+.right .panel {
+    overflow-y: auto;
+}
+.right { 
+    grid-row: 2; 
+    grid-column: 2; 
+    grid-template-rows: 250px 1fr; 
+}
 
 /* Panels */
 .panel {
@@ -60,6 +90,11 @@ body {
     min-height: 0;
     display: flex;
     flex-direction: column;
+}
+
+/* TELEMETRY PANEL SPECIFIC */
+.left > .panel:last-child {
+    overflow-y: auto;      /* enable vertical scroll */
 }
 
 /* HEADINGS */
@@ -137,7 +172,6 @@ input {
     margin-left: 8px;
 }
 
-/* GRAPH */
 .graph-panel {
     display: flex;
     flex-direction: column;
@@ -165,6 +199,7 @@ canvas {
 
 /* CONTROLS */
 .controls {
+    grid-row: 3;
     grid-column: span 2;
     display: flex;
     justify-content: center;
