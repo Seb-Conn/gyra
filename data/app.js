@@ -193,7 +193,7 @@ function highlightTelemetry() {
 // =======================
 function sendCommand(cmd){
     log("CMD: "+cmd);
-    if(cmd==="estop") log("!!! EMERGENCY STOP ACTIVATED !!!","error");
+    if(cmd==="estop") log("!!! EMERGENCY STOP !!!","error");
 }
 
 // =======================
@@ -282,7 +282,7 @@ function connectWebSocket() {
     socket = new WebSocket("ws://" + window.location.host + "/ws");
 
     socket.addEventListener("open", () => {
-        log("WebSocket connected", "log");
+        log("WebSocket connected at 'ws://" + window.location.host + "/ws'", "log");
         socket.send(JSON.stringify({type:"connect","msg":"Dashboard connected"}));
     });
 
@@ -317,9 +317,13 @@ function handleMessage(msg) {
             handlePong();
             break;
         case "log":
+            log(obj.message, "log");
+            break;
         case "warning":
+            log(obj.message, "warn");
+            break;
         case "error":
-            log(obj.message, obj.type);
+            log(obj.message, "error");
             break;
         case "configRequest":
             configState[obj.key] = obj.value;
@@ -375,12 +379,241 @@ function buildCommandPacket(cmd){
     return JSON.stringify({type:"cmd",command:cmd});
 }
 
+// =======================
+// CONTROLLER SUPPORT
+// =======================
 
+// Packet Structure (23 bytes, little-endian):
+//   [0:1]   uint8   type           - Packet type (0x01 = input)
+//   [1:3]   uint16  sequence       - Packet counter (0-65535)
+//   [3:7]   uint32  timestamp      - milliseconds since epoch
+//   [7:9]   int16   leftStickX     - Left joystick X axis (-32768 to 32767)
+//   [9:11]  int16   leftStickY     - Left joystick Y axis (-32768 to 32767)
+//   [11:13] int16   rightStickX    - Right joystick X axis (-32768 to 32767)
+//   [13:15] int16   rightStickY    - Right joystick Y axis (-32768 to 32767)
+//   [15:17] uint16  leftTrigger    - Left trigger (0-65535)
+//   [17:19] uint16  rightTrigger   - Right trigger (0-65535)
+//   [19:23] uint32  buttonMask     - Button bitmask (bit 0=A, 1=B, 2=X, 3=Y, etc.)
+const PACKET_TYPE_INPUT = 0x01;
 
+const controllerSelect = document.getElementById("controllerSelect");
+const controllerStatus = document.getElementById("controllerStatus");
+const controllerInfo = document.getElementById("controllerInfo");
+const controllerPacketPre = document.getElementById("controllerPacket");
+let selectedGamepadIndex = null;
+let controllerSequence = 0;
+let lastControllerSend = 0;
 
+function getConnectedGamepads(){
+    return Array.from(navigator.getGamepads ? navigator.getGamepads() : [])
+        .filter(g => g && g.connected);
+}
 
+function scanGamepads(){
+    const gamepads = getConnectedGamepads();
+    if(controllerSelect){
+        controllerSelect.innerHTML = "";
+        if(gamepads.length === 0){
+            controllerSelect.disabled = true;
+            selectedGamepadIndex = null;
+            controllerStatus.textContent = "No controller connected";
+            updateControllerDisplay(null);
+            return;
+        }
 
+        controllerSelect.disabled = false;
+        gamepads.forEach((gamepad) => {
+            const option = document.createElement("option");
+            option.value = gamepad.index;
+            option.textContent = `${gamepad.id} [${gamepad.mapping}]`;
+            controllerSelect.appendChild(option);
+        });
 
+        if(selectedGamepadIndex === null || !gamepads.some(g => g.index === selectedGamepadIndex)){
+            selectedGamepadIndex = gamepads[0].index;
+        }
+
+        controllerSelect.value = selectedGamepadIndex;
+        controllerStatus.textContent = `${gamepads.length} controller${gamepads.length === 1 ? "" : "s"} connected`;
+        updateControllerDisplay(gamepads.find(g => g.index === selectedGamepadIndex));
+    }
+}
+
+if(controllerSelect){
+    controllerSelect.addEventListener("change", (event) => {
+        selectedGamepadIndex = parseInt(event.target.value, 10);
+        updateControllerDisplay(getConnectedGamepads().find(g => g.index === selectedGamepadIndex));
+    });
+}
+
+const refreshControllersButton = document.getElementById("refreshControllers");
+if(refreshControllersButton){
+    refreshControllersButton.addEventListener("click", scanGamepads);
+}
+
+function normalizeAxis(value){
+    if(!isFinite(value)) return 0;
+    const clamped = Math.max(-1, Math.min(1, value));
+    return Math.round(clamped * 32767);
+}
+
+function normalizeTrigger(value){
+    if(!isFinite(value)) return 0;
+    let v = value;
+    if(v < 0) v = (v + 1) / 2;
+    v = Math.max(0, Math.min(1, v));
+    return Math.round(v * 65535);
+}
+
+function buttonPressed(button){
+    return !!button && (button.pressed || button.value > 0.5);
+}
+
+function buildButtonMap(buttons, mapping){
+    const buttonMap = {};
+    const standardNames = [
+        "a","b","x","y",
+        "lb","rb","lt","rt",
+        "select","start","lstick","rstick",
+        "dpadUp","dpadDown","dpadLeft","dpadRight",
+        "home","share","touchpad"
+    ];
+
+    if(mapping === "standard"){
+        standardNames.forEach((name, index) => {
+            buttonMap[name] = buttonPressed(buttons[index]) ? 1 : 0;
+        });
+    } else {
+        log(`Unsupported controller connected: ("${mapping})`, "warn");
+    }
+
+    buttonMap.dpadUp = buttonMap.dpadUp || 0;
+    buttonMap.dpadDown = buttonMap.dpadDown || 0;
+    buttonMap.dpadLeft = buttonMap.dpadLeft || 0;
+    buttonMap.dpadRight = buttonMap.dpadRight || 0;
+    buttonMap.buttonCount = buttons.length;
+    return buttonMap;
+}
+
+function buildControllerPacket(gamepad){
+    const gp = navigator.getGamepads()[gamepad.index] || gamepad;
+    const rawAxes = gp.axes.map(v => Number(v.toFixed(4)));
+    const rawButtons = gp.buttons.map(b => ({pressed: b.pressed, value: b.value, touched: b.touched}));
+    const buttonBits = rawButtons.map(buttonPressed).map(val => val ? 1 : 0);
+    const buttonMask = buttonBits.reduce((mask, bit, index) => {
+        if(index >= 32) return mask;
+        return mask | (bit << index);
+    }, 0);
+
+    const leftStickX = normalizeAxis(rawAxes[0] ?? 0);
+    const leftStickY = normalizeAxis(rawAxes[1] ?? 0);
+    const rightStickX = normalizeAxis(rawAxes[2] ?? 0);
+    const rightStickY = normalizeAxis(rawAxes[3] ?? 0);
+    const leftTrigger = normalizeTrigger(rawButtons[6]?.value ?? rawAxes[4] ?? 0);
+    const rightTrigger = normalizeTrigger(rawButtons[7]?.value ?? rawAxes[5] ?? 0);
+
+    return {
+        controllerIndex: gp.index,
+        id: gp.id,
+        mapping: gp.mapping,
+        sequence: controllerSequence = (controllerSequence + 1) & 0xffff,
+        timestamp: Date.now(),
+        axes: {
+            leftStickX,
+            leftStickY,
+            rightStickX,
+            rightStickY,
+            extraAxes: rawAxes.slice(4).map(normalizeAxis)
+        },
+        triggers: {
+            left: leftTrigger,
+            right: rightTrigger
+        },
+        buttons: buildButtonMap(rawButtons, gp.mapping),
+        buttonMask,
+        buttonBits,
+        rawAxes,
+        rawButtons,
+        packetBytes: [
+            leftStickX,
+            leftStickY,
+            rightStickX,
+            rightStickY,
+            leftTrigger,
+            rightTrigger,
+            buttonMask
+        ]
+    };
+}
+
+function buildControllerPacketBuffer(packet){
+    const buffer = new ArrayBuffer(23);
+    const view = new DataView(buffer);
+    view.setUint8(0, PACKET_TYPE_INPUT);
+    view.setUint16(1, packet.sequence, true);
+    view.setUint32(3, packet.timestamp, true);
+    view.setInt16(7, packet.axes.leftStickX, true);
+    view.setInt16(9, packet.axes.leftStickY, true);
+    view.setInt16(11, packet.axes.rightStickX, true);
+    view.setInt16(13, packet.axes.rightStickY, true);
+    view.setUint16(15, packet.triggers.left, true);
+    view.setUint16(17, packet.triggers.right, true);
+    view.setUint32(19, packet.buttonMask >>> 0, true);
+    return buffer;
+}
+
+function updateControllerDisplay(gamepad){
+    if(!gamepad){
+        if(controllerInfo) controllerInfo.textContent = "No controller connected";
+        if(controllerPacketPre) controllerPacketPre.textContent = "Waiting for gamepad data...";
+        return;
+    }
+
+    const packet = buildControllerPacket(gamepad);
+    if(controllerInfo){
+        controllerInfo.textContent =
+            `Selected: ${gamepad.id}\n` +
+            `Mapping: ${gamepad.mapping}\n` +
+            `Index: ${gamepad.index}\n` +
+            `Buttons: ${gamepad.buttons.length}  Axes: ${gamepad.axes.length}`;
+    }
+    if(controllerPacketPre){
+        controllerPacketPre.textContent = JSON.stringify(packet, null, 2);
+    }
+    sendControllerPacketBuffer(buildControllerPacketBuffer(packet));
+}
+
+function sendControllerPacketBuffer(buffer){
+    if(socket && socket.readyState === WebSocket.OPEN){
+        socket.send(buffer);
+    } else {
+        log("Cannot send controller packet because WebSocket is closed", "warn");
+    }
+}
+
+function gamepadLoop(timestamp){
+    if(timestamp - lastControllerSend >= updateInterval){
+        const current = getConnectedGamepads().find(g => g.index === selectedGamepadIndex);
+        if(current){
+            updateControllerDisplay(current);
+        }
+        lastControllerSend = timestamp;
+    }
+    requestAnimationFrame(gamepadLoop);
+}
+
+window.addEventListener("gamepadconnected", (event) => {
+    log(`Controller connected: ${event.gamepad.id}`, "log");
+    scanGamepads();
+});
+
+window.addEventListener("gamepaddisconnected", (event) => {
+    log(`Controller disconnected: ${event.gamepad.id}`, "warn");
+    scanGamepads();
+});
+
+scanGamepads();
+requestAnimationFrame(gamepadLoop);
 
 const fakeTelemetry = {
     "motor.leftSpeed": 50.0,

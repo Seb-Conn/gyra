@@ -41,6 +41,57 @@ html {
     font-weight: bold;
 }
 
+.controller-panel {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: nowrap;
+    margin-left: 0;
+}
+
+.controller-panel select,
+.controller-panel button {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid #2a2d33;
+    color: #f5f7fa;
+    padding: 8px 12px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.controller-panel select {
+    width: 260px;
+    max-width: 260px;
+    padding-right: 36px;
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: linear-gradient(45deg, transparent 50%, #9aa0a6 50%), linear-gradient(135deg, #9aa0a6 50%, transparent 50%);
+    background-position: calc(100% - 14px) calc(50% - 1px), calc(100% - 8px) calc(50% - 1px);
+    background-size: 6px 6px;
+    background-repeat: no-repeat;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.controller-panel button {
+    min-width: 34px;
+    padding: 7px 10px;
+    border-radius: 12px;
+    border-color: #3f4751;
+}
+
+.controller-panel select:hover,
+.controller-panel button:hover {
+    border-color: #4fd1c5;
+}
+
+#controllerStatus {
+    color: #9aa0a6;
+    font-size: 0.9rem;
+}
+
 .status {
     display: flex;
     gap: 20px;
@@ -144,6 +195,30 @@ input {
     color: #eee;
     padding: 5px;
     border-radius: 5px;
+}
+
+.controller-state {
+    margin-top: 12px;
+    background: #111;
+    border: 1px solid #2a2d33;
+    border-radius: 10px;
+    padding: 10px;
+    font-family: monospace;
+    color: #d6d6d6;
+}
+
+#controllerInfo {
+    margin-bottom: 8px;
+    white-space: pre-wrap;
+}
+
+.controller-packet {
+    max-height: 180px;
+    overflow-y: auto;
+    background: #050505;
+    border-radius: 8px;
+    padding: 8px;
+    margin: 0;
 }
 
 /* CONSOLE */
