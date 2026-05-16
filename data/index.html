@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Gyra Dashboard (Sim)</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="container">
+
+    <!-- HEADER -->
+    <div class="header">
+        <div id="connection">🤖 GYRA</div>
+        <div class="controller-panel">
+            <select id="controllerSelect"></select>
+            <button id="refreshControllers" title="Refresh controller list">⟳</button>
+            <span id="controllerStatus">No controller</span>
+        </div>
+        <div class="status">
+            <span>🔋 <span id="battery">--.-</span>V</span>
+            <span>📡 <span id="ping">--</span>ms</span>
+        </div>
+    </div>
+
+    <!-- LEFT -->
+    <div class="left">
+
+        <div class="panel" id="telemetryPanel">
+            <h2>Telemetry</h2>
+        </div>
+
+        <div class="panel graph-panel">
+            <div class="graph-header">
+                <h2>Graph</h2>
+                    <span class="graph-toggle" id="graphToggle" title="Toggle Graph Update">⏸️</span>                <select id="timePeriodSelect">
+                    <option value="5" selected>5s</option>
+                    <option value="15">15s</option>
+                    <option value="30" >30s</option>
+                    <option value="60">60s</option>
+                    <option value="120">120s</option>
+                </select>
+            </div>
+            <div class="graph-container">
+                <canvas id="chart"></canvas>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- RIGHT -->
+    <div class="right">
+
+        <div class="panel" id="configPanel">
+            <h2>Config</h2>
+        </div>
+
+        <div class="panel console-panel">
+            <h2>Console 
+                <span class="console-toggle" id="consoleToggle" title="Toggle Auto-Scroll">⏸️</span>
+            </h2>
+            <div class="console" id="console"></div>
+        </div>
+
+        <div class="panel" class="controls">
+            <button id="enable" onclick="sendCommand('enable')">ENABLE</button>
+            <button id="disable" onclick="sendCommand('disable')">DISABLE</button>
+            <button id="estop" class="danger" onclick="sendCommand('estop')">E-STOP</button>
+        </div>
+
+    </div>
+</div>
+
+<script src="chart.js"></script>
+<script src="app.js"></script>
+</body>
+</html> 
