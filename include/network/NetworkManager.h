@@ -19,4 +19,5 @@ bool GetAppConnection();
 void onWebSocketEvent(AsyncWebSocket *server, AsyncWebSocketClient *client, AwsEventType type, void *arg, uint8_t *data, size_t len);
 void handleWebSocketMessage(void *arg, uint8_t *data, size_t len);
 
-void registerFunction(String listeningType, std::function<void(String)> function);
+void registerJsonReceiveFunction(String listeningType, std::function<void(String)> function);
+void registerBinaryReceiveFunction(char header, std::function<void(uint8_t*)> function);

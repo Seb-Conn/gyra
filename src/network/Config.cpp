@@ -20,7 +20,7 @@ void ConfigInit() {
         SendConfigRequest(entry.name, entry.defaultValue, entry.minValue, entry.maxValue);
     }
 
-    registerFunction("config", [](String packet) {ConfigUpdate(packet);});
+    registerJsonReceiveFunction("config", [](String packet) {ConfigUpdate(packet);});
 }
 
 void ConfigUpdate(String packet) {

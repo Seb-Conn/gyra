@@ -15,13 +15,16 @@ AsyncWebSocket webSocket("/ws");
 IPAddress appIP;
 static bool appConnected = false;
 
-std::map<String, std::function<void(String)>> functionCallRegistry;
+std::map<String, std::function<void(String)>> jsonFunctionCallRegistry;
+std::map<char, std::function<void(uint8_t*)>> binaryFunctionCallRegistry;
 
 void NetworkInit() {
     initWifi();
     initLittleFS();
     initWebSocket();
     initWebPage();
+
+    registerBinaryReceiveFunction(0x02, [](uint8_t *data) {sendPong();});
 
     server.begin();
 }
@@ -77,13 +80,32 @@ void onWebSocketEvent(AsyncWebSocket *server, AsyncWebSocketClient *client, AwsE
 
 // ----------------------------Registry-------------------------------------
 
-void registerFunction(String listeningType, std::function<void(String)> function) {
-    functionCallRegistry[listeningType] = function;
+void registerJsonReceiveFunction(String listeningType, std::function<void(String)> function) {
+    jsonFunctionCallRegistry[listeningType] = function;
+}
+
+void registerBinaryReceiveFunction(char listeningType, std::function<void(uint8_t*)> function) {
+    binaryFunctionCallRegistry[listeningType] = function;
 }
 
 // ----------------------------Receive Functions----------------------------
 
 void handleWebSocketMessage(void *arg, uint8_t *data, size_t len) {
+    if (len == 0 || data == nullptr) {
+        return;
+    }
+
+    if (data[0] != '{') {
+        auto it = binaryFunctionCallRegistry.find(data[0]);
+
+        if (it != binaryFunctionCallRegistry.end()) {
+            it->second(data); // actually call the function
+        } else {
+            Serial.printf("Unknown packet header: 0x%02x\n", data[0]);
+        }
+        return;
+    }
+
     StaticJsonDocument<256> doc;
     
     DeserializationError error = deserializeJson(doc, data, len);
@@ -98,13 +120,9 @@ void handleWebSocketMessage(void *arg, uint8_t *data, size_t len) {
         SendWarning("No type found in JSON packet, packet ignored: " + doc.as<String>());
         return;
     }
-    
-    if (strcmp(type, "ping") == 0) {
-        sendPong();
-    }
     else {
-        auto it = functionCallRegistry.find(type);
-        if (it != functionCallRegistry.end()) {
+        auto it = jsonFunctionCallRegistry.find(type);
+        if (it != jsonFunctionCallRegistry.end()) {
             it->second(doc.as<String>()); // actually call the function
         } else {
             Serial.printf("Unknown packet type: %s\n", type);
@@ -119,13 +137,9 @@ void SendPacket(const String &json) {
 }
 
 void sendPong() {
-    StaticJsonDocument<128> doc;
-    doc["type"] = "pong";
+    char msg[2] = {0x02, 0x00};
 
-    String output;
-    serializeJson(doc, output);
-
-    webSocket.textAll(output);
+    webSocket.textAll(msg);
 }
 
 //----------------------------Other Functions----------------------------

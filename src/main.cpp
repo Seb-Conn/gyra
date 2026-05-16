@@ -19,7 +19,7 @@ ServoDriver servo2(19, 500, 2500); // Example servo on pin 19
 
 ConfigVariable<float> servo18Position("servo18Position", 90.0f, 0.0f, 180.0f);
 ConfigVariable<float> servo19Position("servo19Position", 90.0f, 0.0f, 180.0f);
-ConfigVariable<float> servoVelocity("servoVelocity", 180.0f); 
+ConfigVariable<float> servoVelocity("servoVelocity", 180.0f, 0.0f, 1000.0f); 
 
 float dt = 0;
 float lastUpdateTime = 0;
@@ -95,4 +95,9 @@ void SetTelemetryData() {
     AddTelemetry("IMU X", (String)(imuOrientation.x * RAD_TO_DEG)); 
     AddTelemetry("IMU Y", (String)(imuOrientation.y * RAD_TO_DEG)); 
     AddTelemetry("IMU Z", (String)(imuOrientation.z * RAD_TO_DEG));
+
+    AddTelemetry("Controller Left Stick X", String(getControllerState().leftStickX));
+    AddTelemetry("Controller Left Stick Y", String(getControllerState().leftStickY));
+
+    AddTelemetry("Controller Left Trigger", String(getControllerState().leftTrigger));
 }

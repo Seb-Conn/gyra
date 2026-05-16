@@ -5,7 +5,7 @@ let state = {};
 let selectedKeys = [];
 let historyData = {};
 let MAX_POINTS = 60; // adjustable via time period dropdown
-const updateInterval = 50; // ms
+const updateInterval = 20; // 60 Hz update rate
 const COLORS = ["#4fd1c5","#f0c674","#ff5c5c","#9aa0a6","#8b5cf6"];
 let chart;
 let graphUpdateEnabled = true;
@@ -306,15 +306,20 @@ connectWebSocket();
 // =======================
 function handleMessage(msg) {
     let obj;
+
+    if (msg[0] !== '{') {
+        if (msg.charCodeAt(0) === 0x02) {
+            handlePong();
+            return;
+        }
+    };
+
     try { obj = JSON.parse(msg); } 
     catch(e){ log("Invalid JSON received","error"); return; }
 
     switch(obj.type){
         case "telemetry":
             onTelemetry(obj.data || {});
-            break;
-        case "pong":
-            handlePong();
             break;
         case "log":
             log(obj.message, "log");
@@ -343,9 +348,7 @@ var pingTime = 0;
 function ping() {
     if(socket && socket.readyState === WebSocket.OPEN){
         pingTime = new Date();
-        socket.send(JSON.stringify({type:"ping"}));
-    } else {
-        log("WebSocket not open for ping","warn");
+        socket.send("\x02");
     }
 }
 setInterval(ping, 500);
@@ -355,7 +358,8 @@ function handlePong() {
     state["ping"] = rtt;
     ensureTelemetryElement("ping");
     onTelemetry({"ping": rtt});
-    log("Ping RTT: "+rtt+"ms");
+    const pingEl = document.getElementById("ping");
+    if (pingEl) pingEl.textContent = rtt.toFixed(0);
 }
 
 // =======================
@@ -398,8 +402,6 @@ const PACKET_TYPE_INPUT = 0x01;
 
 const controllerSelect = document.getElementById("controllerSelect");
 const controllerStatus = document.getElementById("controllerStatus");
-const controllerInfo = document.getElementById("controllerInfo");
-const controllerPacketPre = document.getElementById("controllerPacket");
 let selectedGamepadIndex = null;
 let controllerSequence = 0;
 let lastControllerSend = 0;
@@ -417,7 +419,6 @@ function scanGamepads(){
             controllerSelect.disabled = true;
             selectedGamepadIndex = null;
             controllerStatus.textContent = "No controller connected";
-            updateControllerDisplay(null);
             return;
         }
 
@@ -435,14 +436,12 @@ function scanGamepads(){
 
         controllerSelect.value = selectedGamepadIndex;
         controllerStatus.textContent = `${gamepads.length} controller${gamepads.length === 1 ? "" : "s"} connected`;
-        updateControllerDisplay(gamepads.find(g => g.index === selectedGamepadIndex));
     }
 }
 
 if(controllerSelect){
     controllerSelect.addEventListener("change", (event) => {
         selectedGamepadIndex = parseInt(event.target.value, 10);
-        updateControllerDisplay(getConnectedGamepads().find(g => g.index === selectedGamepadIndex));
     });
 }
 
@@ -483,8 +482,6 @@ function buildButtonMap(buttons, mapping){
         standardNames.forEach((name, index) => {
             buttonMap[name] = buttonPressed(buttons[index]) ? 1 : 0;
         });
-    } else {
-        log(`Unsupported controller connected: ("${mapping})`, "warn");
     }
 
     buttonMap.dpadUp = buttonMap.dpadUp || 0;
@@ -530,19 +527,7 @@ function buildControllerPacket(gamepad){
             right: rightTrigger
         },
         buttons: buildButtonMap(rawButtons, gp.mapping),
-        buttonMask,
-        buttonBits,
-        rawAxes,
-        rawButtons,
-        packetBytes: [
-            leftStickX,
-            leftStickY,
-            rightStickX,
-            rightStickY,
-            leftTrigger,
-            rightTrigger,
-            buttonMask
-        ]
+        buttonMask
     };
 }
 
@@ -563,31 +548,12 @@ function buildControllerPacketBuffer(packet){
 }
 
 function updateControllerDisplay(gamepad){
-    if(!gamepad){
-        if(controllerInfo) controllerInfo.textContent = "No controller connected";
-        if(controllerPacketPre) controllerPacketPre.textContent = "Waiting for gamepad data...";
-        return;
-    }
-
-    const packet = buildControllerPacket(gamepad);
-    if(controllerInfo){
-        controllerInfo.textContent =
-            `Selected: ${gamepad.id}\n` +
-            `Mapping: ${gamepad.mapping}\n` +
-            `Index: ${gamepad.index}\n` +
-            `Buttons: ${gamepad.buttons.length}  Axes: ${gamepad.axes.length}`;
-    }
-    if(controllerPacketPre){
-        controllerPacketPre.textContent = JSON.stringify(packet, null, 2);
-    }
-    sendControllerPacketBuffer(buildControllerPacketBuffer(packet));
+    // Controller display is not used for packet sending in this build.
 }
 
 function sendControllerPacketBuffer(buffer){
     if(socket && socket.readyState === WebSocket.OPEN){
         socket.send(buffer);
-    } else {
-        log("Cannot send controller packet because WebSocket is closed", "warn");
     }
 }
 
@@ -595,7 +561,8 @@ function gamepadLoop(timestamp){
     if(timestamp - lastControllerSend >= updateInterval){
         const current = getConnectedGamepads().find(g => g.index === selectedGamepadIndex);
         if(current){
-            updateControllerDisplay(current);
+            const packet = buildControllerPacket(current);
+            sendControllerPacketBuffer(buildControllerPacketBuffer(packet));
         }
         lastControllerSend = timestamp;
     }
