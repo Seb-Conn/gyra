@@ -580,25 +580,3 @@ window.addEventListener("gamepaddisconnected", (event) => {
 
 scanGamepads();
 requestAnimationFrame(gamepadLoop);
-
-const fakeTelemetry = {
-    "motor.leftSpeed": 50.0,
-    "motor.rightSpeed": 48.5,
-    "sensor.temp": 25.2,
-    "sensor.pressure": 1.2,
-    "battery.voltage": 11.8,
-    "ping": 42,
-    "gps.latitude": 37.7749,
-    "gps.longitude": -122.4194,
-    "imu.accelX": 0.02,
-    "imu.accelY": -0.01,
-    "imu.accelZ": 0.98,
-    "imu.gyroX": 0.1,
-    "imu.gyroY": -0.05,
-    "imu.gyroZ": 0.0,
-    "servo.armAngle": 45,
-    "servo.gripperPos": 0.7
-};
-
-// Add fake telemetry once
-onTelemetry(fakeTelemetry);

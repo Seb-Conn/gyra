@@ -96,7 +96,7 @@ void registerBinaryReceiveFunction(char listeningType, std::function<void(uint8_
 // ----------------------------Receive Functions----------------------------
 
 void handleWebSocketMessage(void *arg, uint8_t *data, size_t len) {
-    if (len == 0 || data == nullptr) {
+    if (len == 0 || data == nullptr || ) {
         return;
     }
 
