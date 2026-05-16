@@ -22,7 +22,7 @@ ControllerState lastControllerState;
 
 void ControllerUpdate();
 void ControllerInit();
-void ParseBinaryPacket(uint8_t *data);
+void ParseBinaryPacket(uint8_t *data, size_t len);
 float axisMap(int16_t value, int16_t inMin, int16_t inMax, float outMin, float outMax, float deadzone);
 float axisMap(uint16_t value, uint16_t inMin, uint16_t inMax, float outMin, float outMax, float deadzone);
 
@@ -55,16 +55,21 @@ void ParseBinaryPacket(uint8_t *data, size_t len) {
     state.rightTrigger = axisMap((uint16_t)(data[17] | (data[18] << 8)), 0, 65535, 0.0f, 1.0f, 0.0f);
     
     uint32_t buttonMask = data[19] | (data[20] << 8) | (data[21] << 16) | (data[22] << 24);
+    
     state.buttonA = buttonMask & 0x01;
     state.buttonB = buttonMask & 0x02;
     state.buttonX = buttonMask & 0x04;
     state.buttonY = buttonMask & 0x08;
     state.buttonLB = buttonMask & 0x10;
     state.buttonRB = buttonMask & 0x20;
-    state.buttonSelect = buttonMask & 0x40;
-    state.buttonStart = buttonMask & 0x80;
-    state.buttonLStick = buttonMask & 0x100;
-    state.buttonRStick = buttonMask & 0x200;
+    state.buttonSelect = buttonMask & 0x100;
+    state.buttonStart = buttonMask & 0x200;
+    state.buttonLStick = buttonMask & 0x400;
+    state.buttonRStick = buttonMask & 0x800;
+    state.buttonUp = buttonMask & 0x1000;
+    state.buttonDown = buttonMask & 0x2000;
+    state.buttonLeft = buttonMask & 0x4000;
+    state.buttonRight = buttonMask & 0x8000;
 
     lastControllerState = state;
 }

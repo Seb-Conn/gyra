@@ -10,7 +10,7 @@ struct ControllerState {
     float leftTrigger;
     float rightTrigger;
     
-    bool buttonA, buttonB, buttonX, buttonY, buttonLB, buttonRB, buttonSelect, buttonStart, buttonLStick, buttonRStick;
+    bool buttonA, buttonB, buttonX, buttonY, buttonUp, buttonDown, buttonLeft, buttonRight, buttonLB, buttonRB, buttonSelect, buttonStart, buttonLStick, buttonRStick;
 };
 
 void ControllerInit();

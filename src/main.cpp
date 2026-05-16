@@ -80,17 +80,6 @@ void loop() {
 }
 
 void SetTelemetryData() {
-    IMUData imuData = IMURead();
-    AddTelemetry("accel_x", String(imuData.ax));
-    AddTelemetry("accel_y", String(imuData.ay));
-    AddTelemetry("accel_z", String(imuData.az));
-    AddTelemetry("gyro_x", String(imuData.gx * RAD_TO_DEG));
-    AddTelemetry("gyro_y", String(imuData.gy * RAD_TO_DEG));
-    AddTelemetry("gyro_z", String(imuData.gz * RAD_TO_DEG));
-
-    AddTelemetry("Servo 18 Target", String(servo1.getTargetAngle()));
-    AddTelemetry("Servo 18 Position", String(servo1.getCurrentAngle()));
-
     Orientation imuOrientation = GetIMUOrientation(IMURead());
     AddTelemetry("IMU X", (String)(imuOrientation.x * RAD_TO_DEG)); 
     AddTelemetry("IMU Y", (String)(imuOrientation.y * RAD_TO_DEG)); 
@@ -98,6 +87,28 @@ void SetTelemetryData() {
 
     AddTelemetry("Controller Left Stick X", String(getControllerState().leftStickX));
     AddTelemetry("Controller Left Stick Y", String(getControllerState().leftStickY));
+    AddTelemetry("Controller Right Stick X", String(getControllerState().rightStickX));
+    AddTelemetry("Controller Right Stick Y", String(getControllerState().rightStickY));
 
     AddTelemetry("Controller Left Trigger", String(getControllerState().leftTrigger));
+    AddTelemetry("Controller Right Trigger", String(getControllerState().rightTrigger));
+
+    AddTelemetry("Controller Button A", String(getControllerState().buttonA));
+    AddTelemetry("Controller Button B", String(getControllerState().buttonB));
+    AddTelemetry("Controller Button X", String(getControllerState().buttonX));
+    AddTelemetry("Controller Button Y", String(getControllerState().buttonY));
+
+    AddTelemetry("Controller Button Up", String(getControllerState().buttonUp));
+    AddTelemetry("Controller Button Down", String(getControllerState().buttonDown));
+    AddTelemetry("Controller Button Left", String(getControllerState().buttonLeft));
+    AddTelemetry("Controller Button Right", String(getControllerState().buttonRight));
+
+    AddTelemetry("Controller Button LB", String(getControllerState().buttonLB));
+    AddTelemetry("Controller Button RB", String(getControllerState().buttonRB));
+
+    AddTelemetry("Controller Button Select", String(getControllerState().buttonSelect));
+    AddTelemetry("Controller Button Start", String(getControllerState().buttonStart));
+
+    AddTelemetry("Controller Button LStick", String(getControllerState().buttonLStick));
+    AddTelemetry("Controller Button RStick", String(getControllerState().buttonRStick));
 }

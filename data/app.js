@@ -280,12 +280,30 @@ let socket;
 
 function connectWebSocket() {
     socket = new WebSocket("ws://" + window.location.host + "/ws");
+    // Accept binary frames too; some servers send non-UTF8 text frames
+    try {
+        socket.binaryType = "arraybuffer";
+    } catch (e) {
+        // ignore if not supported
+    }
 
     socket.addEventListener("open", () => {
         log("WebSocket connected at 'ws://" + window.location.host + "/ws'", "log");
     });
 
-    socket.addEventListener("message", (event) => handleMessage(event.data));
+    socket.addEventListener("message", (event) => {
+        if (typeof event.data === "string") {
+            handleMessage(event.data);
+        } else {
+            // try to decode binary as UTF-8, otherwise log a warning
+            try {
+                const text = new TextDecoder().decode(event.data);
+                handleMessage(text);
+            } catch (err) {
+                log("Received binary/non-UTF8 WebSocket message", "warn");
+            }
+        }
+    });
 
     socket.addEventListener("close", () => {
         log("WebSocket closed, retrying in 2s", "warn");
@@ -321,13 +339,13 @@ function handleMessage(msg) {
             onTelemetry(obj.data || {});
             break;
         case "log":
-            log(obj.message, "log");
+            log(String(obj.msg), "log");
             break;
         case "warning":
-            log(obj.message, "warn");
+            log(String(obj.msg), "warn");
             break;
         case "error":
-            log(obj.message, "error");
+            log(String(obj.message), "error");
             break;
         case "configRequest":
             configState[obj.key] = obj.value;
