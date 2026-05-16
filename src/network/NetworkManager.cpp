@@ -7,6 +7,7 @@
 #include "constants/NetworkConstants.h"
 #include "network/NetworkManager.h"
 #include "network/Telemetry.h"
+#include "network/Config.h"
 #include <map>
 
 AsyncWebServer server(80);
@@ -63,10 +64,12 @@ void onWebSocketEvent(AsyncWebSocket *server, AsyncWebSocketClient *client, AwsE
         case WS_EVT_CONNECT:
             Serial.printf("WebSocket client #%u connected from %s\n", client->id(), client->remoteIP().toString().c_str());
             appConnected = true;
+            ConfigReRequest();
             break;
         case WS_EVT_DISCONNECT:
             Serial.printf("WebSocket client #%u disconnected\n", client->id());
             appConnected = false;
+            webSocket.closeAll();
             break;
         case WS_EVT_DATA:
             handleWebSocketMessage(arg, data, len);
@@ -77,6 +80,8 @@ void onWebSocketEvent(AsyncWebSocket *server, AsyncWebSocketClient *client, AwsE
             break;
     };
 }
+
+
 
 // ----------------------------Registry-------------------------------------
 
@@ -102,6 +107,7 @@ void handleWebSocketMessage(void *arg, uint8_t *data, size_t len) {
             it->second(data); // actually call the function
         } else {
             Serial.printf("Unknown packet header: 0x%02x\n", data[0]);
+            SendLog("Unknown packet header: 0x%02x\n " + data[0]);
         }
         return;
     }

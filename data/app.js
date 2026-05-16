@@ -283,7 +283,6 @@ function connectWebSocket() {
 
     socket.addEventListener("open", () => {
         log("WebSocket connected at 'ws://" + window.location.host + "/ws'", "log");
-        socket.send(JSON.stringify({type:"connect","msg":"Dashboard connected"}));
     });
 
     socket.addEventListener("message", (event) => handleMessage(event.data));

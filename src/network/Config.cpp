@@ -23,6 +23,12 @@ void ConfigInit() {
     registerJsonReceiveFunction("config", [](String packet) {ConfigUpdate(packet);});
 }
 
+void ConfigReRequest() {
+    for (auto& entry : GetConfigEntries()) {
+        SendConfigRequest(entry.name, entry.defaultValue, entry.minValue, entry.maxValue);
+    }
+}
+
 void ConfigUpdate(String packet) {
     if (packet == "") return;
     Serial.println("Config update processing");
