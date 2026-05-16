@@ -1,146 +1,152 @@
 #include <WiFi.h>
-#include <WiFiUdp.h>
+#include <AsyncTCP.h>
+#include <ESPAsyncWebServer.h>
 #include <Updatable.h>
+#include "LittleFS.h"
 
 #include "constants/NetworkConstants.h"
+#include "network/NetworkManager.h"
+#include "network/Telemetry.h"
+#include "network/Config.h"
+#include <map>
 
-void NetworkInit();
-void NetworkUpdate();
-void UpdateAppEndpoint(WiFiUDP &udp);
-void pollInputSocket();
-void pollConfigSocket();
-String GetLastInputPacket();
-String GetLastConfigPacket();
-void SendTelemetryPacket(const String &json);
-void SendLogsPacket(const String &json);
-void SendConfigRequestPacket(const String &json);
-void SendHeartbeatPacket(const byte data[]);
-bool GetAppConnection();
-
-static const int NETWORK_UPDATE_INTERVAL = 10; 
-
-WiFiUDP udpConfig;
-WiFiUDP udpInput;
-WiFiUDP udpTelemetry;
-WiFiUDP udpLogs;
-WiFiUDP udpConfigRequest;
-WiFiUDP udpHeartbeatSend;
-
-String lastInputPacket = "";
-String lastConfigPacket = "";
+AsyncWebServer server(80);
+AsyncWebSocket webSocket("/ws");
 
 IPAddress appIP;
 static bool appConnected = false;
 
-bool inputRead;
-bool configRead;
+std::map<String, std::function<void(String)>> jsonFunctionCallRegistry;
+std::map<char, std::function<void(uint8_t*, size_t)>> binaryFunctionCallRegistry;
 
 void NetworkInit() {
+    initWifi();
+    initLittleFS();
+    initWebSocket();
+    initWebPage();
+
+    registerBinaryReceiveFunction(0x02, [](uint8_t *data, size_t len) {sendPong();});
+
+    server.begin();
+}
+
+void initWifi() {
     WiFi.softAP(WIFI_SSID, WIFI_PASSWORD);
     Serial.println("WiFi AP Active. Device IP: " + WiFi.softAPIP().toString());
 
-    udpConfig.begin(PORT_CONFIG);
-    udpInput.begin(PORT_INPUT);
-    udpTelemetry.begin(PORT_TELEMETRY);
-    udpConfig.begin(PORT_CONFIG);
-    udpConfigRequest.begin(PORT_CONFIG_REQUEST);
-    udpHeartbeatSend.begin(PORT_HEARTBEAT_SEND);
-
-    Serial.println("Network initialized and UDP listeners started.");
-
-    Serial.print("Config port listening on ");
-    Serial.println(PORT_CONFIG);
-
-    Serial.print("Input port listening on ");
-    Serial.println(PORT_INPUT);
-
-    Updatable::registerFunction([](float dt) { NetworkUpdate(); }, NETWORK_UPDATE_INTERVAL);
+    //TODO: Check for connection and wait
 }
 
-void NetworkUpdate() {
-    pollInputSocket();
-    pollConfigSocket();
+void initLittleFS() {
+    if (!LittleFS.begin(true)) {
+        Serial.println("An error has occured while mounting LittleFS");
+        return;
+    }
+
+    Serial.println("LittleFS Mounted Succesfully");
 }
 
-void UpdateAppEndpoint(WiFiUDP &udp) {
-    appIP = udp.remoteIP();
-    appConnected = true;
+void initWebSocket() {
+    webSocket.onEvent(onWebSocketEvent);
+    server.addHandler(&webSocket);
+}
+
+void initWebPage() {
+    server.on("/", HTTP_GET, [](AsyncWebServerRequest *request){
+        request->send(LittleFS, "/index.html", "text/html");
+    });
+
+    server.serveStatic("/", LittleFS, "/");
+}
+
+void onWebSocketEvent(AsyncWebSocket *server, AsyncWebSocketClient *client, AwsEventType type, void *arg, uint8_t *data, size_t len) {
+    switch (type) {
+        case WS_EVT_CONNECT:
+            Serial.printf("WebSocket client #%u connected from %s\n", client->id(), client->remoteIP().toString().c_str());
+            appConnected = true;
+            ConfigReRequest();
+            break;
+        case WS_EVT_DISCONNECT:
+            Serial.printf("WebSocket client #%u disconnected\n", client->id());
+            appConnected = false;
+            webSocket.closeAll();
+            break;
+        case WS_EVT_DATA:
+            handleWebSocketMessage(arg, data, len);
+            break;
+        case WS_EVT_PONG:
+            break;
+        case WS_EVT_ERROR:
+            break;
+    };
+}
+
+
+
+// ----------------------------Registry-------------------------------------
+
+void registerJsonReceiveFunction(String listeningType, std::function<void(String)> function) {
+    jsonFunctionCallRegistry[listeningType] = function;
+}
+
+void registerBinaryReceiveFunction(char listeningType, std::function<void(uint8_t*, size_t len)> function) {
+    binaryFunctionCallRegistry[listeningType] = function;
 }
 
 // ----------------------------Receive Functions----------------------------
 
-void pollInputSocket() {
-    int packetSize = udpInput.parsePacket();
-    if (!packetSize) return;
+void handleWebSocketMessage(void *arg, uint8_t *data, size_t len) {
+    if (len < 1 || data == nullptr) {
+        SendError("Empty or null packet received");
+        return;
+    }
 
-    char buffer[512];
-    int len = udpInput.read(buffer, sizeof(buffer) - 1);
-    buffer[len] = 0;
+    if (data[0] != '{') {
+        auto it = binaryFunctionCallRegistry.find(data[0]);
 
-    UpdateAppEndpoint(udpInput);
+        if (it != binaryFunctionCallRegistry.end()) {
+            it->second(data, len);
+        } else {
+            Serial.printf("Unknown packet header: 0x%02x\n", data[0]);
+            SendLog("Unknown packet header: 0x%02x\n " + (String)data[0]);
+        }
+        return;
+    }
 
-    inputRead = false;
-    lastInputPacket = String(buffer);
-}
+    JsonDocument doc;
+    
+    DeserializationError error = deserializeJson(doc, data, len);
+    if (error) {
+        SendError("Error deserializing JSON: " + doc.as<String>());
+        return;
+    }
 
-void pollConfigSocket() {
-    int packetSize = udpConfig.parsePacket();
-    if (!packetSize) return;
+    const char* type = doc["type"];
 
-    char buffer[256];
-    int len = udpConfig.read(buffer, sizeof(buffer) - 1);
-    buffer[len] = 0;
-
-    UpdateAppEndpoint(udpConfig);
-
-    configRead = false;
-    lastConfigPacket = String(buffer);
-}
-
-String GetLastInputPacket() {
-    if (inputRead) return "";
-    inputRead = true;
-    return lastInputPacket;
-}
-
-String GetLastConfigPacket() {
-    if (configRead) return "";
-    configRead = true;
-    return lastConfigPacket;
+    if (!type) {
+        SendWarning("No type found in JSON packet, packet ignored: " + doc.as<String>());
+        return;
+    }
+    else {
+        auto it = jsonFunctionCallRegistry.find(type);
+        if (it != jsonFunctionCallRegistry.end()) {
+            it->second(doc.as<String>()); // actually call the function
+        } else {
+            Serial.printf("Unknown packet type: %s\n", type);
+        }
+    }
 }
 
 // ----------------------------Send Functions----------------------------
 
-void SendTelemetryPacket(const String &json) {
-    if (!appConnected) return;
-
-    udpTelemetry.beginPacket(appIP, PORT_TELEMETRY);
-    udpTelemetry.print(json);
-    udpTelemetry.endPacket();
+void SendPacket(const String &json) {
+    webSocket.textAll(json);
 }
 
-void SendLogsPacket(const String &json) {
-    if (!appConnected) return;
+void sendPong() {
+    char msg[2] = {0x02, 0x00};
 
-    udpLogs.beginPacket(appIP, PORT_LOGS);
-    udpLogs.print(json);
-    udpLogs.endPacket();
-}
-
-void SendConfigRequestPacket(const String &json) {
-    if (!appConnected) return;
-
-    udpConfigRequest.beginPacket(appIP, PORT_CONFIG_REQUEST);
-    udpConfigRequest.print(json);
-    udpConfigRequest.endPacket();
-}
-
-void SendHeartbeatPacket(const byte data[]) {
-    if (!appConnected) return;
-
-    udpHeartbeatSend.beginPacket(appIP, PORT_HEARTBEAT_SEND);
-    udpHeartbeatSend.write(data, 6); // Assuming heartbeat data is 6 bytes
-    udpHeartbeatSend.endPacket();
+    webSocket.textAll(msg);
 }
 
 //----------------------------Other Functions----------------------------

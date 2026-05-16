@@ -31,10 +31,8 @@ class TelemetryEntry {
 
 static int millisLastTelemetrySent = 0;
 
-TelemetryEntry telemetryData[32]; //Max 32 telemetry entries
+TelemetryEntry telemetryData[TELEMETRY_MAX_ENTRIES];
 uint8_t telemetryCount = 0;    // number of entries currently in use
-
-char jsonBuffer[256];
 
 void TelemetryInit() {
     Updatable::registerFunction([](float dt) {TelemetryUpdate(); }, TELEMETRY_INTERVAL);
@@ -45,7 +43,7 @@ void TelemetryUpdate() {
 
     String packetContents;
     serializeJson(BuildTelemetry(), packetContents);
-    SendTelemetryPacket(packetContents);
+    SendPacket(packetContents);
 }
 
 void AddTelemetry(String key, String val) { 
@@ -57,7 +55,7 @@ void AddTelemetry(String key, String val) {
     }
 
     // 2. Add new key if there is space
-    if (telemetryCount < sizeof(telemetryData)) {
+    if (telemetryCount < TELEMETRY_MAX_ENTRIES) {
         telemetryData[telemetryCount].key = key;
         telemetryData[telemetryCount].val = val;
         telemetryCount++;       // increment the count
@@ -74,14 +72,9 @@ JsonDocument BuildTelemetry() {
     doc["type"] = "telemetry";
     doc["timestamp"] = (String) millis();
 
-    Orientation imuOrientation = GetIMUOrientation(IMURead());
-    doc["orientation"] = (String)(imuOrientation.x * RAD_TO_DEG) + "," + 
-                         (String)(imuOrientation.y * RAD_TO_DEG) + "," + 
-                         (String)(imuOrientation.z * RAD_TO_DEG);
-
     JsonObject data = doc.createNestedObject("data");
 
-    doc["battery"] = (String) 35.5; // TODO: Replace with actual battery voltage reading
+    data["battery"] = (String) 35.5; // TODO: Replace with actual battery voltage reading
 
     for (int i = 0; i < telemetryCount; i++) {
         data[telemetryData[i].key] = telemetryData[i].val;
@@ -101,7 +94,7 @@ void SendLog(String msg) {
 
     String packetContents;
     serializeJson(doc, packetContents);
-    SendLogsPacket(packetContents);
+    SendPacket(packetContents);
 }
 
 void SendWarning(String msg) {
@@ -115,7 +108,7 @@ void SendWarning(String msg) {
 
     String packetContents;
     serializeJson(doc, packetContents);
-    SendLogsPacket(packetContents);
+    SendPacket(packetContents);
 }
 
 void SendError(String msg) {
@@ -129,5 +122,5 @@ void SendError(String msg) {
 
     String packetContents;
     serializeJson(doc, packetContents);
-    SendLogsPacket(packetContents);
+    SendPacket(packetContents);
 }
