@@ -29,11 +29,16 @@ float axisMap(uint16_t value, uint16_t inMin, uint16_t inMax, float outMin, floa
 const float AXIS_DEADZONE = 0.1;
 
 void ControllerInit() {
-    registerBinaryReceiveFunction(0x01, [](uint8_t *data) {ParseBinaryPacket(data);});
+    registerBinaryReceiveFunction(0x01, [](uint8_t *data, size_t len) {ParseBinaryPacket(data, len);});
 }
 
-void ParseBinaryPacket(uint8_t *data) {
+void ParseBinaryPacket(uint8_t *data, size_t len) {
     ControllerState state;
+
+    if (len < 23) {
+        SendWarning("Input packet too short, expected 23 bytes but got " + String(len));
+        return;
+    }
 
     // Skip header byte [0], data starts at [1]
     state.sequence = data[1] | (data[2] << 8);

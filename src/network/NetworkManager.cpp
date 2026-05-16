@@ -17,7 +17,7 @@ IPAddress appIP;
 static bool appConnected = false;
 
 std::map<String, std::function<void(String)>> jsonFunctionCallRegistry;
-std::map<char, std::function<void(uint8_t*)>> binaryFunctionCallRegistry;
+std::map<char, std::function<void(uint8_t*, size_t)>> binaryFunctionCallRegistry;
 
 void NetworkInit() {
     initWifi();
@@ -25,7 +25,7 @@ void NetworkInit() {
     initWebSocket();
     initWebPage();
 
-    registerBinaryReceiveFunction(0x02, [](uint8_t *data) {sendPong();});
+    registerBinaryReceiveFunction(0x02, [](uint8_t *data, size_t len) {sendPong();});
 
     server.begin();
 }
@@ -89,14 +89,15 @@ void registerJsonReceiveFunction(String listeningType, std::function<void(String
     jsonFunctionCallRegistry[listeningType] = function;
 }
 
-void registerBinaryReceiveFunction(char listeningType, std::function<void(uint8_t*)> function) {
+void registerBinaryReceiveFunction(char listeningType, std::function<void(uint8_t*, size_t len)> function) {
     binaryFunctionCallRegistry[listeningType] = function;
 }
 
 // ----------------------------Receive Functions----------------------------
 
 void handleWebSocketMessage(void *arg, uint8_t *data, size_t len) {
-    if (len == 0 || data == nullptr) {
+    if (len < 1 || data == nullptr) {
+        SendError("Empty or null packet received");
         return;
     }
 
@@ -104,15 +105,15 @@ void handleWebSocketMessage(void *arg, uint8_t *data, size_t len) {
         auto it = binaryFunctionCallRegistry.find(data[0]);
 
         if (it != binaryFunctionCallRegistry.end()) {
-            it->second(data); // actually call the function
+            it->second(data, len);
         } else {
             Serial.printf("Unknown packet header: 0x%02x\n", data[0]);
-            SendLog("Unknown packet header: 0x%02x\n " + data[0]);
+            SendLog("Unknown packet header: 0x%02x\n " + (String)data[0]);
         }
         return;
     }
 
-    StaticJsonDocument<256> doc;
+    JsonDocument doc;
     
     DeserializationError error = deserializeJson(doc, data, len);
     if (error) {

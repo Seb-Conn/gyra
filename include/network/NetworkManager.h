@@ -20,4 +20,4 @@ void onWebSocketEvent(AsyncWebSocket *server, AsyncWebSocketClient *client, AwsE
 void handleWebSocketMessage(void *arg, uint8_t *data, size_t len);
 
 void registerJsonReceiveFunction(String listeningType, std::function<void(String)> function);
-void registerBinaryReceiveFunction(char header, std::function<void(uint8_t*)> function);
+void registerBinaryReceiveFunction(char header, std::function<void(uint8_t*, size_t)> function);
