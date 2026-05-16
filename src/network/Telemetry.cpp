@@ -57,7 +57,7 @@ void AddTelemetry(String key, String val) {
     }
 
     // 2. Add new key if there is space
-    if (telemetryCount < sizeof(telemetryData)) {
+    if (telemetryCount < TELEMETRY_MAX_ENTRIES) {
         telemetryData[telemetryCount].key = key;
         telemetryData[telemetryCount].val = val;
         telemetryCount++;       // increment the count
