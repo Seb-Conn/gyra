@@ -12,7 +12,6 @@
 #include "Updatable.h"
 
 void SetTelemetryData();
-void sendLog(float dt);
 
 ServoDriver servo1(18, 500, 2500); // Example servo on pin 18
 ServoDriver servo2(19, 500, 2500); // Example servo on pin 19

@@ -1,4 +1,3 @@
-#include <ArduinoJson.h>
 #include <WString.h>
 #include <Updatable.h>
 
@@ -55,7 +54,7 @@ void ParseBinaryPacket(uint8_t *data, size_t len) {
     state.rightTrigger = axisMap((uint16_t)(data[17] | (data[18] << 8)), 0, 65535, 0.0f, 1.0f, 0.0f);
     
     uint32_t buttonMask = data[19] | (data[20] << 8) | (data[21] << 16) | (data[22] << 24);
-    
+
     state.buttonA = buttonMask & 0x01;
     state.buttonB = buttonMask & 0x02;
     state.buttonX = buttonMask & 0x04;

@@ -34,8 +34,6 @@ static int millisLastTelemetrySent = 0;
 TelemetryEntry telemetryData[TELEMETRY_MAX_ENTRIES];
 uint8_t telemetryCount = 0;    // number of entries currently in use
 
-char jsonBuffer[256];
-
 void TelemetryInit() {
     Updatable::registerFunction([](float dt) {TelemetryUpdate(); }, TELEMETRY_INTERVAL);
 }

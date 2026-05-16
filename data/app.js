@@ -85,7 +85,6 @@ function onTelemetry(data){
     });
 
     highlightTelemetry();
-    renderPills();
 }
 
 // =======================
@@ -134,23 +133,6 @@ graphToggle.addEventListener("click", () => {
 });
 
 // =======================
-// PILLS
-// =======================
-const pillContainer = document.getElementById("pillContainer");
-function renderPills() {
-    if (!pillContainer) return;
-    pillContainer.innerHTML = "";
-    selectedKeys.forEach((key, i) => {
-        const pill = document.createElement("div");
-        pill.className = "pill";
-        pill.textContent = key;
-        pill.style.backgroundColor = COLORS[i % COLORS.length];
-        pill.onclick = () => deselectKey(key);
-        pillContainer.appendChild(pill);
-    });
-}
-
-// =======================
 // SELECT / DESELECT
 // =======================
 function selectKey(key){
@@ -160,13 +142,11 @@ function selectKey(key){
         const existingLength = selectedKeys.length > 1 ? historyData[selectedKeys[0]].length : 0;
         historyData[key] = Array(existingLength).fill(state[key] ?? 0);
     }
-    renderPills();
     highlightTelemetry();
 }
 
 function deselectKey(key){
     selectedKeys = selectedKeys.filter(k => k !== key);
-    renderPills();
     highlightTelemetry();
 }
 
@@ -311,7 +291,7 @@ function connectWebSocket() {
     });
 
     socket.addEventListener("error", (err) => {
-        log("WebSocket error: " + err.message, "error");
+        log("WebSocket error: " + err.msg, "error");
         socket.close();
     });
 }
@@ -345,7 +325,7 @@ function handleMessage(msg) {
             log(String(obj.msg), "warn");
             break;
         case "error":
-            log(String(obj.message), "error");
+            log(String(obj.msg), "error");
             break;
         case "configRequest":
             configState[obj.key] = obj.value;

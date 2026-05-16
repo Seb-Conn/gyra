@@ -3,6 +3,7 @@
 #include <Updatable.h>
 
 #include "network/NetworkManager.h"
+#include "network/Telemetry.h"
 #include "config/ConfigRegistry.h"
 #include "config/ConfigVariable.h"
 
@@ -33,7 +34,13 @@ void ConfigUpdate(String packet) {
     if (packet == "") return;
     Serial.println("Config update processing");
 
-    deserializeJson(docRecv, packet);
+    try {
+        deserializeJson(docRecv, packet);
+    } catch (const std::exception& e) {
+        Serial.println("Failed to parse config update JSON: " + String(e.what()));
+        SendError("Failed to parse config update JSON: " + String(e.what()));
+        return;
+    }
 
     for (auto& entry : GetConfigEntries()) {
         if (docRecv["key"] == entry.name) {
