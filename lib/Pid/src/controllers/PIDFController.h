@@ -8,6 +8,9 @@ class PIDFController : public PIDController {
         PIDFController(PIDConfig config, float kf) : PIDController(config), kf(kf) {};
         
         float calculate(float measurement, float dt);
+
+        float getFeedforwardGain() const;
+        void setFeedforwardGain(float kf);
     private:
         float kf;
 };
