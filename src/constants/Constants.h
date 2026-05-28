@@ -8,4 +8,7 @@ constexpr int TELEMETRY_MAX_ENTRIES = 32; // Max number of telemetry entries tha
 
 constexpr int CAN_BAUD_RATE = 500000; // 500 kbps for CAN bus communication
 constexpr int ODRIVE_AXIS0_CAN_ID = 0x01; // CAN ID for ODrive axis 0
-constexpr int ODRIVE_AXIS1_CAN_ID = 0x02; // CAN ID for
+constexpr int ODRIVE_AXIS1_CAN_ID = 0x02; // CAN ID for ODrive axis 1
+
+constexpr int TWAI_TX_PIN = 26; // GPIO pin for TWAI (CAN) TX
+constexpr int TWAI_RX_PIN = 25; // GPIO pin for TWAI (CAN) RX

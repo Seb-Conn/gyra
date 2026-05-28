@@ -9,6 +9,7 @@
 #include "network/Config.h"
 #include "hardware/ServoDriver.h"
 #include "config/ConfigVariable.h"
+#include "hardware/ODrive.h"
 #include "Updatable.h"
 
 void SetTelemetryData();
@@ -61,6 +62,8 @@ void setup() {
     ConfigInit();
 
     lastUpdateTime = millis();
+
+    initODrive();
 }
 
 void loop() {  
