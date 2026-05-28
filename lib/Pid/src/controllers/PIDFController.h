@@ -2,10 +2,11 @@
 
 #include "PIDController.h"
 #include "config/PIDConfig.h"
+#include "config/PIDFConfig.h"
 
 class PIDFController : public PIDController {
     public:
-        PIDFController(PIDConfig config, float kf) : PIDController(config), kf(kf) {};
+        PIDFController(PIDFConfig config) : PIDController(config.getPIDConfig()), kf(config.kf) {};
         
         float calculate(float measurement, float dt);
 
