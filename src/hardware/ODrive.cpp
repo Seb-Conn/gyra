@@ -35,6 +35,7 @@ struct ODriveUserData {
 
 // Keep some application-specific user data for every ODrive.
 ODriveUserData odrv0_user_data;
+ODriveUserData odrv1_user_data;
 
 bool setupCan() {
     twai_general_config_t g_config = TWAI_GENERAL_CONFIG_DEFAULT(
@@ -73,6 +74,8 @@ bool setupCan() {
 void initODrive () {
     odrv0.onStatus(onHeartbeat, &odrv0_user_data);
     odrv0.onFeedback(onFeedback, &odrv0_user_data);
+    odrv1.onStatus(onHeartbeat, &odrv1_user_data);
+    odrv1.onFeedback(onFeedback, &odrv1_user_data);
 
     if (!setupCan()) {
         Serial.println("CAN failed to initialize: reset required");
@@ -99,8 +102,9 @@ void initODrive () {
 
     Serial.println("Enabling Closed-Loop Control on ODrive...");
 
-    while (odrv0_user_data.last_heartbeat.Axis_State != ODriveAxisState::AXIS_STATE_CLOSED_LOOP_CONTROL) {
+    while (odrv0_user_data.last_heartbeat.Axis_State != ODriveAxisState::AXIS_STATE_CLOSED_LOOP_CONTROL && odrv1_user_data.last_heartbeat.Axis_State != ODriveAxisState::AXIS_STATE_CLOSED_LOOP_CONTROL) {
         odrv0.setState(ODriveAxisState::AXIS_STATE_CLOSED_LOOP_CONTROL);
+        odrv1.setState(ODriveAxisState::AXIS_STATE_CLOSED_LOOP_CONTROL);
         pumpEvents(can_intf);
 
         // Pump events for 150ms. This delay is needed for two reasons;
@@ -160,14 +164,26 @@ void debugPositionSin(float dt) {
     cos(phase) * (TWO_PI / SINE_PERIOD) // velocity feedforward (optional)
   );
 
+  odrv1.setVelocity(
+    sin(phase) // velocity
+  );
+
   // print position and velocity for Serial Plotter
   if (odrv0_user_data.received_feedback) {
-    Get_Encoder_Estimates_msg_t feedback = odrv0_user_data.last_feedback;
+    Get_Encoder_Estimates_msg_t axis0Feedback = odrv0_user_data.last_feedback;
+    Get_Encoder_Estimates_msg_t axis1Feedback = odrv1_user_data.last_feedback;
+
     odrv0_user_data.received_feedback = false;
     Serial.print("odrv0-pos:");
-    Serial.print(feedback.Pos_Estimate);
+    Serial.print(axis0Feedback.Pos_Estimate);
     Serial.print(",");
     Serial.print("odrv0-vel:");
-    Serial.println(feedback.Vel_Estimate);
+    Serial.println(axis0Feedback.Vel_Estimate);
+
+    Serial.print("odrv1-pos:");
+    Serial.print(axis1Feedback.Pos_Estimate);
+    Serial.print(",");
+    Serial.print("odrv1-vel:");
+    Serial.println(axis1Feedback.Vel_Estimate);
   }
 }
