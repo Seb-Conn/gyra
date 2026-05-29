@@ -165,7 +165,7 @@ void debugPositionSin(float dt) {
   );
 
   odrv1.setVelocity(
-    sin(phase) // velocity
+    sin(phase * 0.5) // velocity
   );
 
   // print position and velocity for Serial Plotter
