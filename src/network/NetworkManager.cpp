@@ -4,7 +4,7 @@
 #include <Updatable.h>
 #include "LittleFS.h"
 
-#include "constants/NetworkConstants.h"
+#include "constants/Constants.h"
 #include "network/NetworkManager.h"
 #include "network/Telemetry.h"
 #include "network/Config.h"
